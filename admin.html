@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1749D2">
+  <title>Admin Dashboard | BookSwap GM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #1749D2;
+      --primary-dark: #1039AD;
+      --ink: #172033;
+      --muted: #718096;
+      --line: #E8ECF3;
+      --surface: #FFFFFF;
+      --background: #F5F7FB;
+      --green: #138A55;
+      --green-bg: #E8F7EF;
+      --red: #C03939;
+      --red-bg: #FDECEC;
+      --orange: #B76B12;
+      --orange-bg: #FFF4E3;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "DM Sans", sans-serif;
+      background: var(--background);
+      color: var(--ink);
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      height: 72px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5%;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      background: var(--primary);
+      color: white;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      margin-top: 1px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .admin-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-weight: 700;
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-light {
+      background: #EEF2FA;
+      color: var(--ink);
+    }
+
+    .btn-light:hover { background: #E3E9F5; }
+
+    .btn-success {
+      background: var(--green);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .layout {
+      max-width: 1440px;
+      margin: auto;
+      padding: 30px 5%;
+    }
+
+    .page-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 27px;
+      letter-spacing: -.8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 7px 0 0;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .stat-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: #EEF3FF;
+      color: var(--primary);
+      font-size: 17px;
+    }
+
+    .stat-value {
+      margin-top: 13px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -.8px;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-heading {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .panel-heading h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .panel-heading p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 5px 0 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 7px;
+      padding: 15px 20px 0;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .tab {
+      white-space: nowrap;
+      padding: 11px 14px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 850px;
+    }
+
+    th, td {
+      padding: 15px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--muted);
+      background: #FAFBFD;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      font-weight: 700;
+    }
+
+    td strong { font-weight: 700; }
+
+    .subtext {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 30px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-pending { color: var(--orange); background: var(--orange-bg); }
+    .status-success { color: var(--green); background: var(--green-bg); }
+    .status-rejected { color: var(--red); background: var(--red-bg); }
+    .status-neutral { color: #526078; background: #EDF0F5; }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .actions .btn {
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+
+    .empty, .loading, .error {
+      padding: 45px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .error { color: var(--red); }
+
+    .notice {
+      background: #EEF4FF;
+      border: 1px solid #D9E5FF;
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #294B91;
+      margin: 18px 20px;
+    }
+
+    .login-wrap {
+      max-width: 420px;
+      margin: 70px auto;
+      padding: 0 18px;
+    }
+
+    .login-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 12px 40px rgba(20, 35, 70, .06);
+    }
+
+    .login-card h1 { font-size: 24px; }
+    .login-card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .field { margin-top: 17px; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #DDE3ED;
+      border-radius: 10px;
+      outline: none;
+      background: white;
+    }
+
+    .field input:focus, .field textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(23, 73, 210, .09);
+    }
+
+    .login-card .btn { width: 100%; margin-top: 20px; padding: 13px; }
+
+    .message {
+      font-size: 12px;
+      margin-top: 13px;
+      line-height: 1.5;
+    }
+
+    .message.error { color: var(--red); padding: 0; text-align: left; }
+    .message.success { color: var(--green); }
+
+    .hidden { display: none !important; }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 25px 10px;
+    }
+
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 16px; height: 64px; }
+      .layout { padding: 23px 14px; }
+      .admin-label { display: none; }
+      .page-heading { align-items: center; }
+      h1 { font-size: 22px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 15px; }
+      .stat-value { font-size: 23px; }
+      .panel-heading { padding: 17px; }
+      .tabs { padding-left: 12px; }
+      .login-wrap { margin-top: 40px; }
+      .login-card { padding: 23px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">B</div>
+      <div>
+        BookSwap GM
+        <small>ADMINISTRATION</small>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <span class="admin-label" id="adminEmail"></span>
+      <button class="btn btn-light hidden" id="logoutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="login-wrap" id="loginSection">
+      <div class="login-card">
+        <h1>Admin sign in</h1>
+        <p>Sign in using your authorised BookSwap GM administrator account.</p>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" type="email" autocomplete="username" required>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+          </div>
+
+          <button class="btn btn-primary" id="loginBtn" type="submit">Sign in to dashboard</button>
+          <div class="message" id="loginMessage" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="layout hidden" id="dashboardSection">
+      <div class="page-heading">
+        <div>
+          <h1>Dashboard overview</h1>
+          <p class="subtitle">Manage payments, orders, seller payouts and marketplace commission.</p>
+        </div>
+        <button class="btn btn-primary" id="refreshBtn">↻ Refresh data</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-top">
+            Pending payments
+            <span class="stat-icon">◷</span>
+          </div>
+          <div class="stat-value" id="pendingCount">—</div>
+          <div class="stat-note">Awaiting your verification</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Verified orders
+            <span class="stat-icon">✓</span>
+          </div>
+          <div class="stat-value" id="verifiedCount">—</div>
+          <div class="stat-note">Payments approved</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Pending payouts
+            <span class="stat-icon">₵</span>
+          </div>
+          <div class="stat-value" id="payoutCount">—</div>
+          <div class="stat-note">Seller payments to record</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Total commission
+            <span class="stat-icon">%</span>
+          </div>
+          <div class="stat-value" id="commissionTotal">D0</div>
+          <div class="stat-note">Commission from verified orders</div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Marketplace management</h2>
+            <p>Review payment submissions and manage orders and payouts.</p>
+          </div>
+          <span class="status status-neutral" id="lastUpdated">Not refreshed yet</span>
+        </div>
+
+        <nav class="tabs" aria-label="Admin sections">
+          <button class="tab active" data-tab="pending">Pending payments</button>
+          <button class="tab" data-tab="orders">All orders</button>
+          <button class="tab" data-tab="payouts">Seller payouts</button>
+        </nav>
+
+        <div class="notice">
+          <strong>Payment safety:</strong> A submitted Wave transaction ID is not proof of payment.
+          Check the official BookSwap GM Wave account before approving any order.
+          Never approve a payment based only on the buyer's screenshot or submitted ID.
+        </div>
+
+        <div id="tableContent">
+          <div class="loading">Loading dashboard data...</div>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        BookSwap GM Administration · Wave account: 872 733 384
+      </div>
+    </section>
+
+    <section class="login-wrap hidden" id="accessDeniedSection">
+      <div class="login-card">
+        <h1>Administrator access required</h1>
+        <p id="accessDeniedMessage">
+          This account does not have permission to access the BookSwap GM administration dashboard.
+        </p>
+        <button class="btn btn-light" id="deniedSignOutBtn">Sign out</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,721 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1749D2">
+
+  <meta name="description" content="BookSwap GM is The Gambia's student book marketplace. Discover affordable textbooks, buy, sell and give books a new chapter.">
+
+  <title>BookSwap GM | Buy, Sell & Discover Textbooks</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+
+  <header class="header">
+    <div class="header-inner">
+
+      <a href="#" class="brand" data-page="home" aria-label="BookSwap GM Home">
+        <span class="brand-logo">
+          <img src="assets/bookswap-logo.webp" alt="BookSwap GM Logo">
+        </span>
+        <span class="brand-name">BookSwap <b>GM</b></span>
+      </a>
+
+      <div class="header-search">
+        <span aria-hidden="true">⌕</span>
+        <input
+          id="headerSearch"
+          type="search"
+          placeholder="Search books, subjects and more..."
+          aria-label="Search textbooks"
+        >
+      </div>
+
+      <div class="header-actions">
+        <button id="notificationBtn" class="header-icon" aria-label="Notifications">
+          ♧
+        </button>
+
+        <button id="profileShortcut" class="header-avatar" data-page="auth" aria-label="My account">
+          ?
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+
+  <!-- MAIN APPLICATION -->
+
+  <main id="app">
+
+    <!-- HOME PAGE -->
+
+    <section id="homePage" class="page active">
+
+      <!-- HERO -->
+
+      <div class="hero">
+
+        <div class="hero-content">
+
+          <div class="hero-tag">
+            <span class="live-dot"></span>
+            THE STUDENT BOOK MARKETPLACE
+          </div>
+
+          <h1>
+            Great books.
+            <span>New beginnings.</span>
+          </h1>
+
+          <p>
+            Find the textbooks you need, save money and connect
+            with students across The Gambia.
+          </p>
+
+          <div class="hero-actions">
+            <button class="primary-btn" data-page="search">
+              Explore textbooks <span>→</span>
+            </button>
+
+            <button class="hero-secondary" data-page="sell">
+              Start selling
+            </button>
+          </div>
+
+          <div class="hero-trust">
+            <span>📚</span>
+            <div>
+              <strong>A smarter way to exchange knowledge.</strong>
+              <small>Buy, sell and give textbooks another life.</small>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-circle"></div>
+
+          <div class="floating-book book-one">
+            <div class="book-cover blue-cover">
+              <span>MATHEMATICS</span>
+              <strong>Explore<br>Numbers</strong>
+              <small>Learning Edition</small>
+            </div>
+          </div>
+
+          <div class="floating-book book-two">
+            <div class="book-cover cream-cover">
+              <span>SCIENCE</span>
+              <strong>Discover<br>Our World</strong>
+              <small>Student Edition</small>
+            </div>
+          </div>
+
+          <div class="floating-book book-three">
+            <div class="book-cover green-cover">
+              <span>ENGLISH</span>
+              <strong>Words &<br>Stories</strong>
+              <small>Study Edition</small>
+            </div>
+          </div>
+
+          <div class="hero-floating-label">
+            <span>✦</span> Knowledge connects us
+          </div>
+        </div>
+
+      </div>
+
+
+      <!-- QUICK SEARCH -->
+
+      <div class="quick-search">
+        <div class="quick-search-icon">⌕</div>
+
+        <input
+          type="search"
+          id="homeSearch"
+          placeholder="What textbook are you looking for?"
+          aria-label="Find a textbook"
+        >
+
+        <button data-page="search">Find a book <span>→</span></button>
+      </div>
+
+
+      <!-- CATEGORIES -->
+
+      <div class="section-block">
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">FIND YOUR SUBJECT</span>
+            <h2>Explore by category</h2>
+            <p>Discover books that make learning easier.</p>
+          </div>
+        </div>
+
+        <div class="category-list">
+
+          <button class="category-card" data-category="Mathematics">
+            <span class="category-icon math-icon">∑</span>
+            <strong>Mathematics</strong>
+            <small>Numbers & logic</small>
+          </button>
+
+          <button class="category-card" data-category="Science">
+            <span class="category-icon science-icon">⚗</span>
+            <strong>Science</strong>
+            <small>Explore the world</small>
+          </button>
+
+          <button class="category-card" data-category="English">
+            <span class="category-icon english-icon">Aa</span>
+            <strong>English</strong>
+            <small>Language & literature</small>
+          </button>
+
+          <button class="category-card" data-category="Agriculture">
+            <span class="category-icon agriculture-icon">🌱</span>
+            <strong>Agriculture</strong>
+            <small>Farming & nature</small>
+          </button>
+
+          <button class="category-card" data-category="Economics">
+            <span class="category-icon economics-icon">◈</span>
+            <strong>Economics</strong>
+            <small>Business & finance</small>
+          </button>
+
+        </div>
+      </div>
+
+
+      <!-- BOOK FEED -->
+
+      <div class="section-block">
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">HANDPICKED FOR YOU</span>
+            <h2>Discover textbooks</h2>
+            <p>Find your next essential study resource.</p>
+          </div>
+
+          <button class="text-btn" data-page="search">
+            View all books <span>→</span>
+          </button>
+        </div>
+
+        <div id="bookFeed" class="book-grid">
+          <div class="loading">Discovering textbooks...</div>
+        </div>
+
+      </div>
+
+
+      <!-- SELL BANNER -->
+
+      <div class="sell-banner">
+
+        <div>
+          <span class="eyebrow">YOUR BOOKS HAVE VALUE</span>
+          <h2>Make room for new knowledge.</h2>
+          <p>
+            Turn textbooks you no longer need into opportunities
+            for another student.
+          </p>
+
+          <button class="banner-button" data-page="sell">
+            Sell your textbooks <span>→</span>
+          </button>
+        </div>
+
+        <div class="banner-art">📚</div>
+
+      </div>
+
+    </section>
+
+
+    <!-- SEARCH PAGE -->
+
+    <section id="searchPage" class="page">
+
+      <div class="page-heading">
+        <span class="eyebrow">THE BOOKSWAP COLLECTION</span>
+        <h1>Find your next textbook.</h1>
+        <p>Search by title, subject, education level or seller.</p>
+      </div>
+
+      <div class="search-panel">
+
+        <div class="search-main">
+          <span>⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="What are you looking for?"
+          >
+        </div>
+
+        <div class="filter-row">
+
+          <select id="levelFilter">
+            <option value="">All education levels</option>
+            <option>Primary</option>
+            <option>Junior Secondary</option>
+            <option>Senior Secondary</option>
+            <option>University</option>
+          </select>
+
+          <select id="conditionFilter">
+            <option value="">Any condition</option>
+            <option>New</option>
+            <option>Good</option>
+            <option>Used</option>
+          </select>
+
+          <input
+            type="number"
+            id="priceFilter"
+            placeholder="Maximum price (D)"
+            min="0"
+          >
+
+        </div>
+
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <h2>Available textbooks</h2>
+          <p>Browse books listed by students.</p>
+        </div>
+      </div>
+
+      <div id="searchResults" class="book-grid"></div>
+
+    </section>
+
+
+    <!-- SELL PAGE -->
+
+    <section id="sellPage" class="page sell-page">
+
+      <div class="sell-heading">
+        <span class="sell-eyebrow">JOIN THE BOOKSWAP COMMUNITY</span>
+        <h1>Give your books a new home.</h1>
+        <p>
+          List your textbooks and connect with students
+          looking for affordable learning materials.
+        </p>
+      </div>
+
+      <form id="sellForm" class="sell-form">
+
+        <div class="form-section">
+          <h2>01. Show us your book</h2>
+          <p class="form-help">
+            Upload up to 5 clear photos. Include the cover
+            and show the book's condition.
+          </p>
+
+          <label class="upload-area" for="bookImages">
+            <span class="upload-icon">＋</span>
+            <strong>Upload book photos</strong>
+            <span>JPG, PNG or WebP · Maximum 5 MB each</span>
+
+            <input
+              type="file"
+              id="bookImages"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              required
+            />
+          </label>
+
+          <div id="imagePreview" class="image-preview"></div>
+        </div>
+
+        <div class="form-section">
+          <h2>02. Book information</h2>
+
+          <label for="bookTitle">Book title</label>
+          <input
+            id="bookTitle"
+            name="title"
+            type="text"
+            placeholder="e.g. Essential Mathematics for Junior Secondary"
+            maxlength="120"
+            required
+          />
+
+          <label for="bookSubject">Subject</label>
+          <input
+            id="bookSubject"
+            name="subject"
+            type="text"
+            placeholder="e.g. Mathematics"
+            maxlength="60"
+            required
+          />
+
+          <label for="bookDescription">Description</label>
+          <textarea
+            id="bookDescription"
+            name="description"
+            rows="4"
+            maxlength="1000"
+            placeholder="Describe the book, its edition and any important details..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-section">
+          <h2>03. Price and condition</h2>
+
+          <label for="bookPrice">Selling price (GMD)</label>
+
+          <div class="price-input">
+            <span>D</span>
+            <input
+              id="bookPrice"
+              name="price"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              placeholder="Enter amount"
+              required
+            />
+          </div>
+
+          <label for="bookCondition">Book condition</label>
+          <select id="bookCondition" name="condition" required>
+            <option value="">Choose condition</option>
+            <option value="New">New</option>
+            <option value="Good">Good</option>
+            <option value="Used">Used</option>
+          </select>
+        </div>
+
+        <div class="form-section">
+          <h2>04. Listing details</h2>
+
+          <label for="bookLevel">Education level</label>
+          <select id="bookLevel" name="level" required>
+            <option value="">Choose education level</option>
+            <option value="Primary">Primary</option>
+            <option value="Junior Secondary">Junior Secondary</option>
+            <option value="Senior Secondary">Senior Secondary</option>
+            <option value="University">University</option>
+          </select>
+
+          <label for="bookLocation">Your location</label>
+          <select id="bookLocation" name="location" required>
+            <option value="">Choose your location</option>
+            <option value="Banjul">Banjul</option>
+            <option value="Serekunda">Serekunda</option>
+            <option value="Kanifing">Kanifing</option>
+            <option value="Brikama">Brikama</option>
+            <option value="Bakau">Bakau</option>
+            <option value="Lamin">Lamin</option>
+            <option value="Farafenni">Farafenni</option>
+            <option value="Basse">Basse</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <label for="bookSchool">School or institution (optional)</label>
+          <input
+            id="bookSchool"
+            name="school"
+            type="text"
+            maxlength="100"
+            placeholder="Your school or institution"
+          />
+        </div>
+
+        <div id="sellMessage" class="sell-message" aria-live="polite"></div>
+
+        <button type="submit" id="publishBookBtn" class="publish-button">
+          Publish book listing →
+        </button>
+
+        <p class="publish-note">
+          Your listing will appear in the BookSwap GM marketplace after publishing.
+        </p>
+
+      </form>
+
+    </section>
+
+
+    <!-- BOOKSWAP GM SUPPORT -->
+
+    <section id="messagesPage" class="page">
+
+      <div class="page-heading">
+        <span class="eyebrow">BOOKSWAP CUSTOMER CARE</span>
+        <h1>How can we help?</h1>
+        <p>
+          Our support team is here for questions about payments,
+          orders, deliveries and your account.
+        </p>
+      </div>
+
+      <div id="conversationList" class="message-container">
+
+        <div class="empty-state">
+          <span>💬</span>
+          <h3>We're here for you.</h3>
+          <p>
+            Your conversations with the BookSwap GM support team
+            will appear here.
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- PROFILE -->
+
+    <section id="profilePage" class="page">
+      <div id="profileContent"></div>
+    </section>
+
+
+    <!-- BOOK DETAILS -->
+
+    <section id="detailsPage" class="page">
+      <div id="bookDetails"></div>
+    </section>
+
+
+    <!-- WAVE CHECKOUT -->
+
+    <section id="checkoutPage" class="page">
+      <div id="checkoutContent">
+        <!-- Checkout content rendered by app.js -->
+      </div>
+    </section>
+
+
+    <!-- AUTHENTICATION -->
+
+    <section id="authPage" class="page">
+
+      <div class="auth-layout">
+
+        <div class="auth-showcase">
+          <div class="auth-showcase-content">
+            <span class="eyebrow">WELCOME TO BOOKSWAP GM</span>
+            <h1>Good books bring us together.</h1>
+            <p>
+              Discover affordable textbooks, connect with
+              students and make every book count.
+            </p>
+            <div class="auth-decoration">📚</div>
+          </div>
+        </div>
+
+        <div class="auth-container">
+
+          <div class="auth-heading">
+            <h2>Welcome back!</h2>
+            <p>Sign in to continue your learning journey.</p>
+          </div>
+
+          <div class="auth-tabs">
+
+            <button type="button" class="auth-tab active" data-auth-tab="login">
+              Login
+            </button>
+
+            <button type="button" class="auth-tab" data-auth-tab="register">
+              Create account
+            </button>
+
+          </div>
+
+
+          <!-- LOGIN -->
+
+          <form id="loginForm" class="auth-form">
+
+            <label for="loginEmail">Email address</label>
+            <input
+              type="email"
+              id="loginEmail"
+              placeholder="Enter your email"
+              required
+            >
+
+            <label for="loginPassword">Password</label>
+            <input
+              type="password"
+              id="loginPassword"
+              placeholder="Enter your password"
+              required
+            >
+
+            <button type="submit" class="primary-btn full-btn">
+              Login to account →
+            </button>
+
+            <p id="loginMessage" class="form-message"></p>
+
+          </form>
+
+
+          <!-- REGISTER -->
+
+          <form id="registerForm" class="auth-form hidden">
+
+            <label for="registerFullName">Full name</label>
+            <input
+              type="text"
+              id="registerFullName"
+              placeholder="Your full name"
+              required
+            >
+
+            <label for="registerUsername">Username</label>
+            <input
+              type="text"
+              id="registerUsername"
+              placeholder="Choose a username"
+              minlength="3"
+              maxlength="20"
+              pattern="[A-Za-z0-9_]+"
+              required
+            >
+
+            <label for="registerEmail">Email address</label>
+            <input
+              type="email"
+              id="registerEmail"
+              placeholder="Your email address"
+              required
+            >
+
+            <label for="registerSchool">School name</label>
+            <input
+              type="text"
+              id="registerSchool"
+              placeholder="Your school"
+              required
+            >
+
+            <label for="registerLocation">Location</label>
+            <select id="registerLocation" required>
+              <option value="">Choose your location</option>
+              <option>Serekunda</option>
+              <option>Brikama</option>
+              <option>Banjul</option>
+              <option>Bakau</option>
+              <option>Lamin</option>
+              <option>Other</option>
+            </select>
+
+            <label for="registerPassword">Password</label>
+            <input
+              type="password"
+              id="registerPassword"
+              minlength="6"
+              placeholder="Create a password"
+              required
+            >
+
+            <label for="confirmPassword">Confirm password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              placeholder="Repeat your password"
+              required
+            >
+
+            <label class="terms-label">
+              <input type="checkbox" id="acceptTerms" required>
+              I agree to the terms and conditions.
+            </label>
+
+            <button type="submit" class="primary-btn full-btn">
+              Create my account →
+            </button>
+
+            <p id="registerMessage" class="form-message"></p>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- BOTTOM NAVIGATION -->
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+
+    <button class="nav-item active" data-page="home">
+      <span>⌂</span>
+      <small>Home</small>
+    </button>
+
+    <button class="nav-item" data-page="search">
+      <span>⌕</span>
+      <small>Explore</small>
+    </button>
+
+    <button class="nav-item sell-button" data-page="sell">
+      <span>＋</span>
+      <small>Sell</small>
+    </button>
+
+    <button class="nav-item" data-page="messages">
+      <span>▤</span>
+      <small>Support</small>
+    </button>
+
+    <button class="nav-item" data-page="profile">
+      <span>◉</span>
+      <small>Profile</small>
+    </button>
+
+  </nav>
+
+
+  <!-- TOAST -->
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+
+  <!-- APPLICATION SCRIPTS -->
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/auth-ui.js"></script>
+  <script type="module" src="js/sell.js"></script>
+  <script type="module" src="js/seller-dashboard.js"></script>
+  <script type="module" src="js/notifications.js"></script>
+
+</body>
+</html>

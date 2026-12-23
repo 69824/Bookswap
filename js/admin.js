@@ -1,0 +1,1230 @@
+
+import { auth } from "./firebase-config.js";
+
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+  getPendingPaymentOrders,
+  getAllOrders,
+  verifyWavePayment,
+  rejectWavePayment,
+  getAllSellerPayouts,
+  markSellerPayoutPaid,
+  updateOrderFulfilment,
+  FULFILMENT_STATUSES
+} from "./database.js";
+
+// ==========================================
+// DOM ELEMENTS
+// ==========================================
+
+const loginSection = document.getElementById("loginSection");
+const dashboardSection = document.getElementById("dashboardSection");
+const accessDeniedSection = document.getElementById("accessDeniedSection");
+
+const loginForm = document.getElementById("loginForm");
+const loginBtn = document.getElementById("loginBtn");
+const loginMessage = document.getElementById("loginMessage");
+
+const logoutBtn = document.getElementById("logoutBtn");
+const deniedSignOutBtn = document.getElementById("deniedSignOutBtn");
+
+const refreshBtn = document.getElementById("refreshBtn");
+const tableContent = document.getElementById("tableContent");
+
+const adminEmail = document.getElementById("adminEmail");
+const lastUpdated = document.getElementById("lastUpdated");
+const accessDeniedMessage = document.getElementById("accessDeniedMessage");
+
+// ==========================================
+// APPLICATION STATE
+// ==========================================
+
+let currentAdmin = null;
+let activeTab = "pending";
+
+let pendingOrders = [];
+let allOrders = [];
+let allPayouts = [];
+
+let dashboardLoading = false;
+
+// ==========================================
+// GENERAL HELPERS
+// ==========================================
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+function formatMoney(value) {
+  const amount = Number(value || 0);
+
+  return "D" + amount.toLocaleString("en-GM", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function getDate(value) {
+  if (!value) return "Not available";
+
+  try {
+    const date = value?.toDate
+      ? value.toDate()
+      : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "Not available";
+    }
+
+    return date.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+
+  } catch {
+    return "Not available";
+  }
+}
+
+function getBookTitle(order) {
+  return (
+    order.bookSnapshot?.title ||
+    order.bookData?.title ||
+    order.bookTitle ||
+    order.title ||
+    "Book listing"
+  );
+}
+
+function getBuyerName(order) {
+  return (
+    order.buyerName ||
+    order.buyerSnapshot?.fullName ||
+    order.buyerSnapshot?.name ||
+    order.buyerId ||
+    "Unknown buyer"
+  );
+}
+
+function getSellerName(order) {
+  return (
+    order.sellerName ||
+    order.sellerSnapshot?.fullName ||
+    order.sellerSnapshot?.name ||
+    order.sellerId ||
+    "Unknown seller"
+  );
+}
+
+function getTransactionId(order) {
+  return (
+    order.waveTransactionId ||
+    order.transactionId ||
+    order.paymentReference ||
+    "Not submitted"
+  );
+}
+
+function getOrderId(order) {
+  return order.id || order.orderId || "";
+}
+
+function statusBadge(status) {
+  const labels = {
+    awaiting_payment: ["Awaiting payment", "status-pending"],
+    payment_submitted: ["Payment submitted", "status-pending"],
+    payment_verified: ["Verified", "status-success"],
+    payment_rejected: ["Rejected", "status-rejected"],
+    rejected: ["Rejected", "status-rejected"],
+    pending: ["Pending", "status-pending"],
+    paid: ["Paid", "status-success"]
+  };
+
+  const [label, className] = labels[status] || [
+    status || "Unknown",
+    "status-neutral"
+  ];
+
+  return `<span class="status ${className}">${escapeHTML(label)}</span>`;
+}
+
+// ==========================================
+// RECEIPT CONFIRMATION HELPERS
+// ==========================================
+
+function hasConfirmedReceipt(order) {
+  return (
+    order?.receiptStatus === "confirmed" &&
+    order?.receiptConfirmed === true
+  );
+}
+
+function getReceiptStatus(order) {
+  if (hasConfirmedReceipt(order)) {
+    return `
+      <span class="status status-success">
+        Receipt confirmed
+      </span>
+      <span class="subtext">
+        ${escapeHTML(getDate(order.receiptConfirmedAt))}
+      </span>
+    `;
+  }
+
+  return `
+    <span class="status status-pending">
+      Awaiting buyer confirmation
+    </span>
+  `;
+}
+
+function getOrderForPayout(payout) {
+  const payoutOrderId = payout.orderId || payout.id;
+
+  return allOrders.find(order =>
+    getOrderId(order) === payoutOrderId
+  ) || null;
+}
+
+function payoutCanBeRecorded(payout) {
+  const order = getOrderForPayout(payout);
+
+  return Boolean(
+    payout.status === "pending" &&
+    order &&
+    order.status === "payment_verified" &&
+    order.paymentStatus === "verified" &&
+    hasConfirmedReceipt(order)
+  );
+}
+
+// ==========================================
+// FULFILMENT HELPERS
+// ==========================================
+
+function getFulfilmentStatus(order) {
+  if (order.fulfilmentStatus) {
+    return order.fulfilmentStatus;
+  }
+
+  if (
+    order.status === "payment_verified" ||
+    order.paymentStatus === "verified"
+  ) {
+    return "awaiting_fulfilment";
+  }
+
+  return "";
+}
+
+function getFulfilmentLabel(status) {
+  const labels = {
+    awaiting_fulfilment: "Awaiting fulfilment",
+    ready_for_collection: "Ready for collection",
+    dispatched: "Dispatched",
+    completed: "Completed"
+  };
+
+  return labels[status] || "Not applicable";
+}
+
+function getFulfilmentOptions(currentStatus) {
+  const currentIndex = FULFILMENT_STATUSES.indexOf(currentStatus);
+
+  return FULFILMENT_STATUSES.map((status, index) => {
+    const selected = status === currentStatus ? "selected" : "";
+    const disabled = index < currentIndex ? "disabled" : "";
+
+    return `
+      <option value="${escapeHTML(status)}" ${selected} ${disabled}>
+        ${escapeHTML(getFulfilmentLabel(status))}
+      </option>
+    `;
+  }).join("");
+}
+
+// ==========================================
+// PAGE DISPLAY
+// ==========================================
+
+function showLogin() {
+  loginSection.classList.remove("hidden");
+  dashboardSection.classList.add("hidden");
+  accessDeniedSection.classList.add("hidden");
+
+  logoutBtn.classList.add("hidden");
+}
+
+function showDashboard() {
+  loginSection.classList.add("hidden");
+  accessDeniedSection.classList.add("hidden");
+  dashboardSection.classList.remove("hidden");
+
+  logoutBtn.classList.remove("hidden");
+
+  adminEmail.textContent =
+    currentAdmin?.email || "Administrator";
+}
+
+function showAccessDenied(message) {
+  loginSection.classList.add("hidden");
+  dashboardSection.classList.add("hidden");
+  accessDeniedSection.classList.remove("hidden");
+
+  logoutBtn.classList.add("hidden");
+
+  accessDeniedMessage.textContent =
+    message || "This account does not have administrator permission.";
+}
+
+function setTableMessage(message, type = "loading") {
+  tableContent.innerHTML = `
+    <div class="${type}">${escapeHTML(message)}</div>
+  `;
+}
+
+// ==========================================
+// DASHBOARD STATISTICS
+// ==========================================
+
+function setStats() {
+  const verified = allOrders.filter(order =>
+    order.status === "payment_verified" &&
+    order.paymentStatus === "verified"
+  );
+
+  const pendingPayouts = allPayouts.filter(payout =>
+    payout.status === "pending"
+  );
+
+  const totalCommission = verified.reduce((total, order) => {
+    return total + Number(order.commissionAmount || 0);
+  }, 0);
+
+  const confirmedReceipts = verified.filter(order =>
+    hasConfirmedReceipt(order)
+  ).length;
+
+  const waitingForReceipt = pendingPayouts.filter(payout =>
+    !payoutCanBeRecorded(payout)
+  ).length;
+
+  document.getElementById("pendingCount").textContent =
+    pendingOrders.filter(order =>
+      order.status === "payment_submitted" ||
+      order.paymentStatus === "submitted"
+    ).length;
+
+  document.getElementById("verifiedCount").textContent =
+    verified.length;
+
+  document.getElementById("payoutCount").textContent =
+    pendingPayouts.length;
+
+  document.getElementById("commissionTotal").textContent =
+    formatMoney(totalCommission);
+
+  // Optional dashboard elements.
+  const receiptCount = document.getElementById("receiptConfirmedCount");
+
+  if (receiptCount) {
+    receiptCount.textContent = confirmedReceipts;
+  }
+
+  const awaitingReceiptCount = document.getElementById("awaitingReceiptCount");
+
+  if (awaitingReceiptCount) {
+    awaitingReceiptCount.textContent = waitingForReceipt;
+  }
+}
+
+// ==========================================
+// LOAD ADMIN DASHBOARD DATA
+// ==========================================
+
+async function loadDashboardData() {
+  if (!currentAdmin || dashboardLoading) return;
+
+  dashboardLoading = true;
+
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "Refreshing...";
+
+  setTableMessage("Loading BookSwap GM records...");
+
+  try {
+    const [pending, orders, payouts] = await Promise.all([
+      getPendingPaymentOrders(),
+      getAllOrders(),
+      getAllSellerPayouts()
+    ]);
+
+    pendingOrders = Array.isArray(pending) ? pending : [];
+    allOrders = Array.isArray(orders) ? orders : [];
+    allPayouts = Array.isArray(payouts) ? payouts : [];
+
+    setStats();
+    renderActiveTab();
+
+    lastUpdated.textContent =
+      "Updated " +
+      new Date().toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+  } catch (error) {
+    console.error("Admin dashboard loading error:", error);
+
+    if (
+      error.code === "permission-denied" ||
+      error.code === "unauthenticated"
+    ) {
+      showAccessDenied(
+        "Your account is signed in, but Firestore has not authorized access to the administration records. Check the administrator UID document and Firestore rules."
+      );
+    } else {
+      setTableMessage(
+        "Could not load dashboard records. Please refresh and try again.",
+        "error"
+      );
+    }
+
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = "↻ Refresh data";
+
+    dashboardLoading = false;
+  }
+}
+
+// ==========================================
+// TAB MANAGEMENT
+// ==========================================
+
+function renderActiveTab() {
+  if (activeTab === "pending") {
+    renderPendingPayments();
+  }
+
+  if (activeTab === "orders") {
+    renderAllOrders();
+  }
+
+  if (activeTab === "payouts") {
+    renderPayouts();
+  }
+}
+
+// ==========================================
+// PENDING PAYMENT SUBMISSIONS
+// ==========================================
+
+function renderPendingPayments() {
+  const submissions = pendingOrders.filter(order =>
+    order.status === "payment_submitted" ||
+    order.paymentStatus === "submitted"
+  );
+
+  if (!submissions.length) {
+    setTableMessage(
+      "There are no pending payment submissions.",
+      "empty"
+    );
+    return;
+  }
+
+  tableContent.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Book</th>
+            <th>Buyer</th>
+            <th>Amount</th>
+            <th>Wave transaction ID</th>
+            <th>Date submitted</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${submissions.map(order => `
+            <tr>
+              <td>
+                <strong>${escapeHTML(getBookTitle(order))}</strong>
+                <span class="subtext">
+                  Order: ${escapeHTML(getOrderId(order))}
+                </span>
+              </td>
+
+              <td>
+                ${escapeHTML(getBuyerName(order))}
+                <span class="subtext">
+                  ${escapeHTML(order.buyerId || "")}
+                </span>
+              </td>
+
+              <td>
+                <strong>${formatMoney(order.bookPrice)}</strong>
+              </td>
+
+              <td>
+                <strong>${escapeHTML(getTransactionId(order))}</strong>
+                <span class="subtext">
+                  Wave · ${escapeHTML(order.waveNumber || "872733384")}
+                </span>
+              </td>
+
+              <td>
+                ${escapeHTML(getDate(
+                  order.paymentSubmittedAt || order.updatedAt
+                ))}
+              </td>
+
+              <td>
+                <div class="actions">
+                  <button class="btn btn-success"
+                    data-action="approve"
+                    data-id="${escapeHTML(getOrderId(order))}">
+                    Approve
+                  </button>
+
+                  <button class="btn btn-danger"
+                    data-action="reject"
+                    data-id="${escapeHTML(getOrderId(order))}">
+                    Reject
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==========================================
+// ALL ORDERS + FULFILMENT + RECEIPT STATUS
+// ==========================================
+
+function renderAllOrders() {
+  if (!allOrders.length) {
+    setTableMessage(
+      "No orders have been recorded yet.",
+      "empty"
+    );
+    return;
+  }
+
+  tableContent.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Book</th>
+            <th>Buyer</th>
+            <th>Seller</th>
+            <th>Book price</th>
+            <th>Commission (5%)</th>
+            <th>Seller amount (95%)</th>
+            <th>Order status</th>
+            <th>Fulfilment</th>
+            <th>Buyer receipt</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${allOrders.map(order => {
+            const orderId = getOrderId(order);
+
+            const verified =
+              order.status === "payment_verified" &&
+              order.paymentStatus === "verified";
+
+            const fulfilmentStatus =
+              getFulfilmentStatus(order);
+
+            return `
+              <tr>
+                <td>
+                  <strong>${escapeHTML(getBookTitle(order))}</strong>
+                  <span class="subtext">
+                    ${escapeHTML(orderId)}
+                  </span>
+                </td>
+
+                <td>${escapeHTML(getBuyerName(order))}</td>
+
+                <td>${escapeHTML(getSellerName(order))}</td>
+
+                <td>
+                  <strong>${formatMoney(order.bookPrice)}</strong>
+                </td>
+
+                <td>
+                  ${formatMoney(order.commissionAmount)}
+                </td>
+
+                <td>
+                  <strong>${formatMoney(order.sellerAmount)}</strong>
+                </td>
+
+                <td>${statusBadge(order.status)}</td>
+
+                <td>
+                  ${
+                    verified
+                      ? `
+                        <strong>
+                          ${escapeHTML(
+                            getFulfilmentLabel(fulfilmentStatus)
+                          )}
+                        </strong>
+
+                        <div class="fulfilment-controls"
+                          style="min-width:190px;margin-top:8px;">
+
+                          <select
+                            data-fulfilment-select="${escapeHTML(orderId)}"
+                            style="width:100%;padding:8px;margin-bottom:6px;">
+
+                            ${getFulfilmentOptions(fulfilmentStatus)}
+                          </select>
+
+                          <button
+                            class="btn btn-primary"
+                            data-action="fulfilment"
+                            data-id="${escapeHTML(orderId)}">
+                            Update
+                          </button>
+                        </div>
+
+                        ${
+                          order.fulfilmentNote
+                            ? `<span class="subtext">
+                                Note: ${escapeHTML(order.fulfilmentNote)}
+                              </span>`
+                            : ""
+                        }
+                      `
+                      : `<span class="subtext">Not available</span>`
+                  }
+                </td>
+
+                <td>
+                  ${
+                    verified
+                      ? getReceiptStatus(order)
+                      : `<span class="subtext">Not applicable</span>`
+                  }
+                </td>
+
+                <td>${escapeHTML(getDate(order.createdAt))}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==========================================
+// SELLER PAYOUTS
+// ==========================================
+
+function renderPayouts() {
+  if (!allPayouts.length) {
+    setTableMessage(
+      "No seller payouts have been created yet.",
+      "empty"
+    );
+    return;
+  }
+
+  tableContent.innerHTML = `
+    <div style="margin-bottom:16px;padding:14px;background:var(--card-bg, #f5f7fb);border-radius:10px;">
+      <strong>BookSwap GM payment breakdown</strong>
+
+      <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:8px;">
+        <span>Seller receives: <strong>95%</strong></span>
+        <span>BookSwap GM commission: <strong>5%</strong></span>
+      </div>
+
+      <p class="subtext" style="margin-top:8px;">
+        Seller payouts can only be recorded after the buyer confirms receipt of the book.
+      </p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Seller</th>
+            <th>Order</th>
+            <th>Gross amount</th>
+            <th>BookSwap commission (5%)</th>
+            <th>Seller receives (95%)</th>
+            <th>Buyer receipt</th>
+            <th>Payout status</th>
+            <th>Payout reference</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${allPayouts.map(payout => {
+            const payoutId = payout.id || payout.orderId || "";
+            const relatedOrder = getOrderForPayout(payout);
+            const receiptConfirmed = relatedOrder
+              ? hasConfirmedReceipt(relatedOrder)
+              : false;
+
+            const canPay = payoutCanBeRecorded(payout);
+
+            let receiptHTML;
+
+            if (!relatedOrder) {
+              receiptHTML = `
+                <span class="status status-neutral">
+                  Order unavailable
+                </span>
+              `;
+            } else {
+              receiptHTML = getReceiptStatus(relatedOrder);
+            }
+
+            let actionHTML;
+
+            if (payout.status === "paid") {
+              actionHTML = `
+                <span class="status status-success">
+                  Completed
+                </span>
+              `;
+            } else if (payout.status !== "pending") {
+              actionHTML = `
+                <span class="subtext">No action available</span>
+              `;
+            } else if (!receiptConfirmed) {
+              actionHTML = `
+                <span class="status status-pending">
+                  Awaiting buyer confirmation
+                </span>
+                <span class="subtext">
+                  Payout is locked until receipt is confirmed.
+                </span>
+              `;
+            } else if (canPay) {
+              actionHTML = `
+                <button class="btn btn-primary"
+                  data-action="pay"
+                  data-id="${escapeHTML(payoutId)}">
+                  Record payout
+                </button>
+              `;
+            } else {
+              actionHTML = `
+                <span class="subtext">
+                  Payout cannot be recorded yet.
+                </span>
+              `;
+            }
+
+            return `
+              <tr>
+                <td>
+                  <strong>
+                    ${escapeHTML(payout.sellerName || payout.sellerId || "Not available")}
+                  </strong>
+                  <span class="subtext">
+                    ${escapeHTML(payout.sellerId || "")}
+                  </span>
+                </td>
+
+                <td>
+                  ${escapeHTML(payout.orderId || payout.id || "")}
+                </td>
+
+                <td>
+                  ${formatMoney(payout.grossAmount)}
+                </td>
+
+                <td>
+                  ${formatMoney(payout.commissionAmount)}
+                </td>
+
+                <td>
+                  <strong>
+                    ${formatMoney(payout.sellerAmount)}
+                  </strong>
+                </td>
+
+                <td>
+                  ${receiptHTML}
+                </td>
+
+                <td>
+                  ${statusBadge(payout.status)}
+                </td>
+
+                <td>
+                  ${escapeHTML(payout.payoutReference || "—")}
+                </td>
+
+                <td>
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    ${actionHTML}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==========================================
+// APPROVE PAYMENT
+// ==========================================
+
+async function handleApprove(orderId) {
+  const order = pendingOrders.find(item =>
+    getOrderId(item) === orderId
+  );
+
+  if (!order) {
+    alert("This order could not be found. Refresh the dashboard.");
+    return;
+  }
+
+  const transactionId = getTransactionId(order);
+
+  const confirmed = confirm(
+    `Have you checked the official BookSwap GM Wave account and confirmed receipt of the payment?\n\n` +
+    `Book: ${getBookTitle(order)}\n` +
+    `Amount: ${formatMoney(order.bookPrice)}\n` +
+    `Transaction ID: ${transactionId}\n\n` +
+    `Only approve if the money is actually received.`
+  );
+
+  if (!confirmed) return;
+
+  const note = prompt(
+    "Enter an optional payment verification note:",
+    "Payment checked against the official BookSwap GM Wave account."
+  );
+
+  if (note === null) return;
+
+  try {
+    setTableMessage("Verifying payment...");
+
+    await verifyWavePayment(
+      orderId,
+      currentAdmin.uid,
+      note.trim()
+    );
+
+    alert(
+      "Payment verified successfully. The order is now awaiting fulfilment."
+    );
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Payment verification error:", error);
+
+    alert(
+      "Could not verify this payment: " +
+      (error.message || "Please check your permissions and try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
+// REJECT PAYMENT
+// ==========================================
+
+async function handleReject(orderId) {
+  const order = pendingOrders.find(item =>
+    getOrderId(item) === orderId
+  );
+
+  if (!order) {
+    alert("This order could not be found. Refresh the dashboard.");
+    return;
+  }
+
+  const reason = prompt(
+    "Enter the reason for rejecting this payment:"
+  );
+
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+    alert("Please enter a rejection reason.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Reject this payment submission?\n\n" +
+    "The book reservation will be released if the rejection succeeds."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setTableMessage("Rejecting payment submission...");
+
+    await rejectWavePayment(
+      orderId,
+      currentAdmin.uid,
+      reason.trim()
+    );
+
+    alert(
+      "Payment submission rejected. The book reservation has been released."
+    );
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Payment rejection error:", error);
+
+    alert(
+      "Could not reject this payment: " +
+      (error.message || "Please try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
+// UPDATE ORDER FULFILMENT
+// ==========================================
+
+async function handleFulfilment(orderId) {
+  const order = allOrders.find(item =>
+    getOrderId(item) === orderId
+  );
+
+  if (!order) {
+    alert("Order not found. Refresh the dashboard.");
+    return;
+  }
+
+  const select = tableContent.querySelector(
+    `select[data-fulfilment-select="${CSS.escape(orderId)}"]`
+  );
+
+  if (!select) {
+    alert("Fulfilment selection could not be found.");
+    return;
+  }
+
+  const newStatus = select.value;
+  const oldStatus = getFulfilmentStatus(order);
+
+  if (!FULFILMENT_STATUSES.includes(newStatus)) {
+    alert("Please select a valid fulfilment status.");
+    return;
+  }
+
+  if (newStatus === oldStatus) {
+    alert("This order already has that fulfilment status.");
+    return;
+  }
+
+  const note = prompt(
+    "Enter an optional fulfilment note.\n\nFor example: Collection arranged with buyer."
+  );
+
+  if (note === null) return;
+
+  const confirmed = confirm(
+    `Update fulfilment for this order?\n\n` +
+    `Book: ${getBookTitle(order)}\n` +
+    `Buyer: ${getBuyerName(order)}\n` +
+    `From: ${getFulfilmentLabel(oldStatus)}\n` +
+    `To: ${getFulfilmentLabel(newStatus)}`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setTableMessage("Updating order fulfilment...");
+
+    await updateOrderFulfilment(
+      orderId,
+      currentAdmin.uid,
+      newStatus,
+      note.trim()
+    );
+
+    alert(
+      "Order fulfilment updated to: " +
+      getFulfilmentLabel(newStatus)
+    );
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Fulfilment update error:", error);
+
+    alert(
+      "Could not update fulfilment: " +
+      (error.message || "Please try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
+// RECORD SELLER PAYOUT
+// ==========================================
+
+async function handlePayout(payoutId) {
+  const payout = allPayouts.find(item =>
+    (item.id || item.orderId) === payoutId
+  );
+
+  if (!payout) {
+    alert("Payout record not found. Refresh the dashboard.");
+    return;
+  }
+
+  // Additional dashboard-level protection.
+  // database.js also checks this requirement transactionally.
+
+  if (!payoutCanBeRecorded(payout)) {
+    alert(
+      "This payout cannot be recorded yet.\n\n" +
+      "The buyer must first confirm that they have received the book."
+    );
+
+    await loadDashboardData();
+    return;
+  }
+
+  const confirmed = confirm(
+    `Have you actually sent the seller's payout?\n\n` +
+    `Seller: ${payout.sellerId}\n` +
+    `Gross book price: ${formatMoney(payout.grossAmount)}\n` +
+    `BookSwap GM commission (5%): ${formatMoney(payout.commissionAmount)}\n` +
+    `Seller receives (95%): ${formatMoney(payout.sellerAmount)}\n\n` +
+    `Only continue after the money has been sent to the seller.`
+  );
+
+  if (!confirmed) return;
+
+  const reference = prompt(
+    "Enter the payout transaction reference:"
+  );
+
+  if (reference === null) return;
+
+  if (!reference.trim()) {
+    alert("A payout reference is required.");
+    return;
+  }
+
+  try {
+    setTableMessage("Recording seller payout...");
+
+    await markSellerPayoutPaid(
+      payoutId,
+      currentAdmin.uid,
+      reference.trim()
+    );
+
+    alert(
+      "Seller payout successfully recorded.\n\n" +
+      "The payout is now marked as paid."
+    );
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Seller payout error:", error);
+
+    alert(
+      "Could not record this payout: " +
+      (error.message || "Please try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
+// ADMIN LOGIN
+// ==========================================
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Signing in...";
+
+  loginMessage.textContent = "";
+  loginMessage.className = "message";
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+
+  } catch (error) {
+    console.error("Admin login error:", error);
+
+    loginMessage.textContent =
+      error.code === "auth/invalid-credential"
+        ? "Incorrect email or password. Check your Firebase Authentication account."
+        : error.message || "Unable to sign in.";
+
+    loginMessage.classList.add("error");
+
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Sign in to dashboard";
+  }
+});
+
+// ==========================================
+// AUTHENTICATION AND ADMIN ACCESS
+// ==========================================
+
+onAuthStateChanged(auth, async user => {
+  currentAdmin = user || null;
+
+  if (!user) {
+    pendingOrders = [];
+    allOrders = [];
+    allPayouts = [];
+
+    dashboardLoading = false;
+
+    showLogin();
+
+    adminEmail.textContent = "";
+
+    return;
+  }
+
+  showDashboard();
+
+  await loadDashboardData();
+});
+
+// ==========================================
+// SIGN OUT
+// ==========================================
+
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error("Sign out error:", error);
+    alert("Could not sign out. Please try again.");
+  }
+});
+
+deniedSignOutBtn.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error("Sign out error:", error);
+    alert("Could not sign out. Please try again.");
+  }
+});
+
+// ==========================================
+// REFRESH DASHBOARD
+// ==========================================
+
+refreshBtn.addEventListener("click", loadDashboardData);
+
+// ==========================================
+// DASHBOARD TABS
+// ==========================================
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    tab.classList.add("active");
+
+    activeTab = tab.dataset.tab;
+
+    renderActiveTab();
+  });
+});
+
+// ==========================================
+// TABLE ACTIONS
+// ==========================================
+
+tableContent.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action]");
+
+  if (!button) return;
+
+  const action = button.dataset.action;
+  const id = button.dataset.id;
+
+  if (!id) {
+    alert("Record ID is missing. Refresh the dashboard.");
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    if (action === "approve") {
+      await handleApprove(id);
+    }
+
+    if (action === "reject") {
+      await handleReject(id);
+    }
+
+    if (action === "pay") {
+      await handlePayout(id);
+    }
+
+    if (action === "fulfilment") {
+      await handleFulfilment(id);
+    }
+
+  } finally {
+    button.disabled = false;
+  }
+});
