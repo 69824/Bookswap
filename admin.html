@@ -38,11 +38,11 @@
       color: var(--ink);
     }
 
-    button, input, textarea { font: inherit; }
+    button, input, textarea, select { font: inherit; }
     button { cursor: pointer; }
 
     .topbar {
-      height: 72px;
+      min-height: 72px;
       background: white;
       border-bottom: 1px solid var(--line);
       display: flex;
@@ -156,6 +156,13 @@
       color: var(--muted);
       font-size: 14px;
       margin: 7px 0 0;
+    }
+
+    .section-label {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 27px 0 13px;
+      color: var(--ink);
     }
 
     .stats {
@@ -366,7 +373,7 @@
       margin-bottom: 7px;
     }
 
-    .field input, .field textarea {
+    .field input, .field textarea, .field select {
       width: 100%;
       padding: 12px 13px;
       border: 1px solid #DDE3ED;
@@ -375,7 +382,7 @@
       background: white;
     }
 
-    .field input:focus, .field textarea:focus {
+    .field input:focus, .field textarea:focus, .field select:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(23, 73, 210, .09);
     }
@@ -405,7 +412,7 @@
     }
 
     @media (max-width: 600px) {
-      .topbar { padding: 0 16px; height: 64px; }
+      .topbar { padding: 0 16px; min-height: 64px; }
       .layout { padding: 23px 14px; }
       .admin-label { display: none; }
       .page-heading { align-items: center; }
@@ -438,6 +445,7 @@
   </header>
 
   <main>
+    <!-- ADMIN LOGIN -->
     <section class="login-wrap" id="loginSection">
       <div class="login-card">
         <h1>Admin sign in</h1>
@@ -460,16 +468,75 @@
       </div>
     </section>
 
+    <!-- ADMIN DASHBOARD -->
     <section class="layout hidden" id="dashboardSection">
+
       <div class="page-heading">
         <div>
           <h1>Dashboard overview</h1>
-          <p class="subtitle">Manage payments, orders, seller payouts and marketplace commission.</p>
+          <p class="subtitle">Monitor your marketplace, users, books, payments and sellers.</p>
         </div>
         <button class="btn btn-primary" id="refreshBtn">↻ Refresh data</button>
       </div>
 
+      <!-- MARKETPLACE STATISTICS -->
+      <div class="section-label">Marketplace statistics</div>
+
       <div class="stats">
+        <div class="stat-card">
+          <div class="stat-top">
+            Registered users
+            <span class="stat-icon">♙</span>
+          </div>
+          <div class="stat-value" id="totalUsers">—</div>
+          <div class="stat-note">Total registered accounts</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Sellers
+            <span class="stat-icon">♧</span>
+          </div>
+          <div class="stat-value" id="totalSellers">—</div>
+          <div class="stat-note">Users who have listed books</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Buyers
+            <span class="stat-icon">♙</span>
+          </div>
+          <div class="stat-value" id="totalBuyers">—</div>
+          <div class="stat-note">Users who have placed orders</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Total books
+            <span class="stat-icon">▤</span>
+          </div>
+          <div class="stat-value" id="totalBooks">—</div>
+          <div class="stat-note">All books in the marketplace</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Available books
+            <span class="stat-icon">✓</span>
+          </div>
+          <div class="stat-value" id="availableBooks">—</div>
+          <div class="stat-note">Books currently available</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            Sold books
+            <span class="stat-icon">↗</span>
+          </div>
+          <div class="stat-value" id="soldBooks">—</div>
+          <div class="stat-note">Books marked as sold</div>
+        </div>
+
         <div class="stat-card">
           <div class="stat-top">
             Pending payments
@@ -507,11 +574,12 @@
         </div>
       </div>
 
+      <!-- MANAGEMENT PANEL -->
       <section class="panel">
         <div class="panel-heading">
           <div>
             <h2>Marketplace management</h2>
-            <p>Review payment submissions and manage orders and payouts.</p>
+            <p>Manage users, sellers, waiting-list requests, payments and payouts.</p>
           </div>
           <span class="status status-neutral" id="lastUpdated">Not refreshed yet</span>
         </div>
@@ -520,6 +588,8 @@
           <button class="tab active" data-tab="pending">Pending payments</button>
           <button class="tab" data-tab="orders">All orders</button>
           <button class="tab" data-tab="payouts">Seller payouts</button>
+          <button class="tab" data-tab="sellers">Seller management</button>
+          <button class="tab" data-tab="waitinglist">Waiting list</button>
         </nav>
 
         <div class="notice">
@@ -538,6 +608,7 @@
       </div>
     </section>
 
+    <!-- ACCESS DENIED -->
     <section class="login-wrap hidden" id="accessDeniedSection">
       <div class="login-card">
         <h1>Administrator access required</h1>
