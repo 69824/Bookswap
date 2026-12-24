@@ -78,10 +78,16 @@ registerForm?.addEventListener("submit", async (event) => {
   const fullName = document.getElementById("registerFullName").value.trim();
   const username = document.getElementById("registerUsername").value.trim();
   const email = document.getElementById("registerEmail").value.trim();
+  const phone = document.getElementById("registerPhone").value.trim();
   const school = document.getElementById("registerSchool").value.trim();
   const location = document.getElementById("registerLocation").value;
   const password = document.getElementById("registerPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
+
+  if (!phone) {
+    showMessage("registerMessage", "Please enter your phone number.");
+    return;
+  }
 
   if (password !== confirmPassword) {
     showMessage("registerMessage", "Passwords do not match.");
@@ -101,6 +107,7 @@ registerForm?.addEventListener("submit", async (event) => {
       fullName,
       username,
       email,
+      phone,
       school,
       location,
       password
@@ -172,7 +179,6 @@ document.getElementById("logoutButton")?.addEventListener("click", async () => {
 
 watchAuthState((user) => {
   const authPage = document.getElementById("authPage");
-
   const profilePage = document.getElementById("profilePage");
 
   document.body.classList.toggle("logged-in", Boolean(user));
