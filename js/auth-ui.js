@@ -8,6 +8,10 @@ import {
   watchAuthState
 } from "./auth.js";
 
+import {
+  submitWaitingListRequest
+} from "./database.js";
+
 // -----------------------------
 // AUTH TAB SWITCHING
 // -----------------------------
@@ -58,7 +62,9 @@ function friendlyError(error) {
     "auth/weak-password": "Please choose a stronger password.",
     "auth/invalid-credential": "Incorrect email or password.",
     "auth/user-disabled": "This account has been disabled.",
-    "auth/too-many-requests": "Too many attempts. Please try again later."
+    "auth/too-many-requests": "Too many attempts. Please try again later.",
+    "permission-denied": "Permission denied. Please contact support.",
+    "unavailable": "Service temporarily unavailable. Please try again."
   };
 
   return messages[error.code] || error.message || "Something went wrong.";
@@ -121,12 +127,12 @@ registerForm?.addEventListener("submit", async (event) => {
 
     registerForm.reset();
 
-    // The authentication listener will update the interface.
   } catch (error) {
+    console.error("Registration error:", error);
     showMessage("registerMessage", friendlyError(error));
   } finally {
     button.disabled = false;
-    button.textContent = "Create My Account";
+    button.textContent = "Create my account";
   }
 });
 
@@ -153,11 +159,70 @@ loginForm?.addEventListener("submit", async (event) => {
     showMessage("loginMessage", "Login successful!", true);
 
     loginForm.reset();
+
   } catch (error) {
+    console.error("Login error:", error);
     showMessage("loginMessage", friendlyError(error));
   } finally {
     button.disabled = false;
-    button.textContent = "Login to Account";
+    button.textContent = "Login to account";
+  }
+});
+
+// -----------------------------
+// WAITING LIST SUBMISSION
+// -----------------------------
+
+const waitingListForm = document.getElementById("waitingListForm");
+
+waitingListForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const button = waitingListForm.querySelector("button[type='submit']");
+
+  const fullName = document.getElementById("waitingFullName").value.trim();
+  const phone = document.getElementById("waitingPhone").value.trim();
+  const email = document.getElementById("waitingEmail").value.trim();
+  const location = document.getElementById("waitingLocation").value.trim();
+
+  if (!fullName || !phone || !email || !location) {
+    showMessage(
+      "waitingListMessage",
+      "Please complete all fields before submitting."
+    );
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Joining waiting list...";
+
+  try {
+    await submitWaitingListRequest({
+      fullName,
+      phone,
+      email,
+      location
+    });
+
+    showMessage(
+      "waitingListMessage",
+      "Success! You have joined the BookSwap GM waiting list. We will contact you when there is an update.",
+      true
+    );
+
+    waitingListForm.reset();
+
+  } catch (error) {
+    console.error("Waiting-list submission error:", error);
+
+    showMessage(
+      "waitingListMessage",
+      friendlyError(error)
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Join the waiting list →";
   }
 });
 
