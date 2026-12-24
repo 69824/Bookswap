@@ -1,0 +1,444 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1749D2">
+
+  <meta name="description" content="Join the BookSwap GM waiting list. Be among the first students to access The Gambia's student book marketplace.">
+
+  <title>Join the Waiting List | BookSwap GM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "DM Sans", sans-serif;
+      background: #f4f7ff;
+      color: #17233d;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: #fff;
+      padding: 18px 7%;
+      border-bottom: 1px solid #e8edfa;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #17233d;
+      font-family: "Nunito", sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .brand b {
+      color: #1749d2;
+    }
+
+    .main {
+      width: 100%;
+      max-width: 1100px;
+      margin: auto;
+      padding: 65px 20px;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      align-items: center;
+      gap: 65px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      color: #1749d2;
+      background: #e6edff;
+      padding: 9px 14px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 22px;
+    }
+
+    .intro h1 {
+      font-family: "Nunito", sans-serif;
+      font-size: clamp(38px, 5vw, 58px);
+      line-height: 1.12;
+      font-weight: 900;
+      margin-bottom: 20px;
+    }
+
+    .intro h1 span {
+      color: #1749d2;
+    }
+
+    .intro > p {
+      color: #68758d;
+      font-size: 16px;
+      line-height: 1.8;
+      max-width: 490px;
+    }
+
+    .benefits {
+      margin-top: 32px;
+      display: grid;
+      gap: 17px;
+    }
+
+    .benefit {
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      color: #45536d;
+      font-size: 14px;
+    }
+
+    .benefit-icon {
+      width: 37px;
+      height: 37px;
+      border-radius: 11px;
+      background: #e7edff;
+      display: grid;
+      place-items: center;
+      color: #1749d2;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .form-card {
+      background: #fff;
+      padding: 34px;
+      border-radius: 22px;
+      box-shadow: 0 15px 55px rgba(30, 57, 110, 0.09);
+      border: 1px solid #edf0f7;
+    }
+
+    .form-card h2 {
+      font-family: "Nunito", sans-serif;
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .form-card > p {
+      color: #7b879b;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 25px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 17px 0 8px;
+    }
+
+    input {
+      width: 100%;
+      height: 49px;
+      border: 1px solid #dfe5f0;
+      border-radius: 10px;
+      padding: 0 14px;
+      outline: none;
+      font-family: inherit;
+      font-size: 14px;
+      color: #17233d;
+      background: #fff;
+    }
+
+    input:focus {
+      border-color: #1749d2;
+      box-shadow: 0 0 0 3px rgba(23, 73, 210, 0.09);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 23px;
+      height: 51px;
+      border: none;
+      border-radius: 10px;
+      background: #1749d2;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1039ad;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .form-message {
+      margin-top: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .form-message.success {
+      color: #16834a;
+    }
+
+    .form-message.error {
+      color: #d52e42;
+    }
+
+    .privacy-note {
+      margin-top: 18px;
+      text-align: center;
+      color: #8993a5;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 22px;
+      color: #8490a4;
+      font-size: 12px;
+    }
+
+    .footer a {
+      color: #1749d2;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    @media (max-width: 800px) {
+      .main {
+        grid-template-columns: 1fr;
+        gap: 35px;
+        max-width: 540px;
+        padding-top: 45px;
+      }
+
+      .intro h1 {
+        font-size: 42px;
+      }
+
+      .form-card {
+        padding: 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <a href="index.html" class="brand">
+      <img src="assets/bookswap-logo.webp" alt="BookSwap GM logo">
+      <span>BookSwap <b>GM</b></span>
+    </a>
+  </header>
+
+  <main class="main">
+
+    <section class="intro">
+
+      <span class="eyebrow">THE STUDENT BOOK MARKETPLACE</span>
+
+      <h1>
+        Great books.<br>
+        <span>New beginnings.</span>
+      </h1>
+
+      <p>
+        BookSwap GM is creating a better way for students
+        across The Gambia to buy, sell and exchange affordable
+        textbooks.
+      </p>
+
+      <div class="benefits">
+
+        <div class="benefit">
+          <span class="benefit-icon">📚</span>
+          <span>Discover affordable textbooks.</span>
+        </div>
+
+        <div class="benefit">
+          <span class="benefit-icon">🤝</span>
+          <span>Connect with students and book sellers.</span>
+        </div>
+
+        <div class="benefit">
+          <span class="benefit-icon">✉</span>
+          <span>Receive updates when access becomes available.</span>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="form-card">
+
+      <h2>Join the waiting list</h2>
+
+      <p>
+        Register your interest below. Our team will contact
+        you when there is an update about BookSwap GM.
+      </p>
+
+      <form id="waitingListForm">
+
+        <label for="waitingFullName">Full name</label>
+        <input
+          type="text"
+          id="waitingFullName"
+          placeholder="Enter your full name"
+          autocomplete="name"
+          maxlength="120"
+          required
+        >
+
+        <label for="waitingPhone">Phone / WhatsApp number</label>
+        <input
+          type="tel"
+          id="waitingPhone"
+          placeholder="e.g. 220 777 1234"
+          autocomplete="tel"
+          maxlength="30"
+          required
+        >
+
+        <label for="waitingEmail">Email address</label>
+        <input
+          type="email"
+          id="waitingEmail"
+          placeholder="Enter your email address"
+          autocomplete="email"
+          maxlength="150"
+          required
+        >
+
+        <label for="waitingLocation">Location</label>
+        <input
+          type="text"
+          id="waitingLocation"
+          placeholder="Your town or area"
+          autocomplete="address-level2"
+          maxlength="120"
+          required
+        >
+
+        <button type="submit" id="waitingSubmitBtn">
+          Join the waiting list →
+        </button>
+
+        <p
+          id="waitingListMessage"
+          class="form-message"
+          aria-live="polite"
+        ></p>
+
+      </form>
+
+      <div class="privacy-note">
+        Your details will be used by BookSwap GM to manage
+        your waiting-list registration and contact you
+        about platform access.
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    © 2026 BookSwap GM. All rights reserved.
+    <br><br>
+    <a href="index.html">Visit BookSwap GM</a>
+  </footer>
+
+  <script type="module">
+
+    import {
+      submitWaitingListRequest
+    } from "./js/database.js";
+
+    const form = document.getElementById("waitingListForm");
+    const button = document.getElementById("waitingSubmitBtn");
+    const message = document.getElementById("waitingListMessage");
+
+    function showMessage(text, success = false) {
+      message.textContent = text;
+      message.className = success
+        ? "form-message success"
+        : "form-message error";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const fullName = document.getElementById("waitingFullName").value.trim();
+      const phone = document.getElementById("waitingPhone").value.trim();
+      const email = document.getElementById("waitingEmail").value.trim();
+      const location = document.getElementById("waitingLocation").value.trim();
+
+      if (!fullName || !phone || !email || !location) {
+        showMessage("Please complete all fields.");
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Submitting...";
+
+      try {
+        await submitWaitingListRequest({
+          fullName,
+          phone,
+          email,
+          location
+        });
+
+        showMessage(
+          "Thank you! Your waiting-list registration was successful. We will contact you when there is an update.",
+          true
+        );
+
+        form.reset();
+
+      } catch (error) {
+        console.error("Waiting-list error:", error);
+
+        showMessage(
+          error.message || "Registration failed. Please try again."
+        );
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "Join the waiting list →";
+      }
+    });
+
+  </script>
+
+</body>
+</html>
