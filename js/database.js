@@ -214,12 +214,54 @@ export async function markAllNotificationsAsRead(userId) {
 }
 
 // ==========================================
+// APPROVED REGISTRATION LOOKUP
+// ==========================================
+
+export async function getApprovedRegistrationData(email) {
+  const normalizedEmail = cleanText(email, 150).toLowerCase();
+
+  if (!normalizedEmail) {
+    throw new Error("Email address is required.");
+  }
+
+  const approvalRef = doc(
+    db,
+    "approvedEmails",
+    normalizedEmail
+  );
+
+  const snapshot = await getDoc(approvalRef);
+
+  if (!snapshot.exists()) {
+    throw new Error(
+      "This email has not been approved for BookSwap GM registration. Please contact BookSwap GM if you believe this is a mistake."
+    );
+  }
+
+  const approval = snapshot.data();
+
+  if (
+    approval.status !== "approved" ||
+    approval.email !== normalizedEmail
+  ) {
+    throw new Error(
+      "Your registration approval could not be confirmed."
+    );
+  }
+
+  return approval;
+}
+
+// ==========================================
 // USER PROFILES
 // ==========================================
 
-
 export async function createUserProfile(userId, profile) {
-  const username = profile.username.trim().toLowerCase();
+  if (!userId || !profile) {
+    throw new Error("User and profile information are required.");
+  }
+
+  const username = cleanText(profile.username, 20).toLowerCase();
   const phone = cleanText(profile.phone, 30);
 
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
@@ -255,12 +297,12 @@ export async function createUserProfile(userId, profile) {
 
     transaction.set(userRef, {
       username,
-      fullName: profile.fullName || "",
-      email: profile.email || "",
-      bio: profile.bio || "",
-      school: profile.school || "",
-      location: profile.location || "",
-      photoURL: profile.photoURL || "",
+      fullName: cleanText(profile.fullName, 120),
+      email: cleanText(profile.email, 150).toLowerCase(),
+      bio: cleanText(profile.bio, 500),
+      school: cleanText(profile.school, 150),
+      location: cleanText(profile.location, 120),
+      photoURL: cleanText(profile.photoURL, 1000),
       createdAt: serverTimestamp()
     });
 
@@ -272,8 +314,9 @@ export async function createUserProfile(userId, profile) {
       updatedAt: serverTimestamp()
     });
   });
-}
 
+  return true;
+}
 
 export async function getUserProfile(userId) {
   const snapshot = await getDoc(doc(db, "users", userId));
@@ -302,7 +345,6 @@ export async function updateUserProfile(userId, changes) {
     updatedAt: serverTimestamp()
   });
 }
-
 
 // ==========================================
 // PRIVATE SELLER CONTACT INFORMATION
@@ -348,7 +390,6 @@ export async function updateSellerPhone(userId, phone) {
 
   return true;
 }
-
 
 // ==========================================
 // BOOK LISTINGS
@@ -1365,9 +1406,6 @@ export async function markSellerPayoutPaid(
 // ==========================================
 
 // CUSTOMER: CREATE A SUPPORT TICKET
-//
-// Creates the ticket and its first message together.
-// ==========================================
 
 export async function createSupportTicket(
   customerId,
@@ -1450,7 +1488,6 @@ export async function createSupportTicket(
 }
 
 // CUSTOMER: GET THEIR SUPPORT TICKETS
-// ==========================================
 
 export async function getCustomerSupportTickets(customerId) {
   if (!customerId) {
@@ -1474,7 +1511,6 @@ export async function getCustomerSupportTickets(customerId) {
 }
 
 // ADMIN: GET ALL SUPPORT TICKETS
-// ==========================================
 
 export async function getAllSupportTickets() {
   const ticketsQuery = query(
@@ -1493,7 +1529,6 @@ export async function getAllSupportTickets() {
 }
 
 // CUSTOMER OR ADMIN: GET MESSAGES FOR A TICKET
-// ==========================================
 
 export async function getSupportMessages(ticketId) {
   if (!ticketId) {
@@ -1520,10 +1555,6 @@ export async function getSupportMessages(ticketId) {
 }
 
 // CUSTOMER OR ADMIN: SEND A SUPPORT MESSAGE
-//
-// The message and ticket summary are updated together.
-// Firestore rules decide whether the sender is authorised.
-// ==========================================
 
 export async function sendSupportMessage(
   ticketId,
@@ -1601,7 +1632,6 @@ export async function sendSupportMessage(
 }
 
 // ADMIN: UPDATE SUPPORT TICKET STATUS
-// ==========================================
 
 export async function updateSupportTicketStatus(
   ticketId,
@@ -1631,7 +1661,6 @@ export async function updateSupportTicketStatus(
 }
 
 // ADMIN: GET SUPPORT TICKET DETAILS
-// ==========================================
 
 export async function getSupportTicketById(ticketId) {
   if (!ticketId) {
@@ -1651,7 +1680,6 @@ export async function getSupportTicketById(ticketId) {
     ...snapshot.data()
   };
 }
-
 
 // ==========================================
 // PUBLIC WAITING LIST
@@ -1710,7 +1738,9 @@ export async function getAllWaitingListRequests() {
   return sortNewestFirst(requests);
 }
 
+// ==========================================
 // ADMIN: APPROVE OR REJECT A REQUEST
+// ==========================================
 
 export async function updateWaitingListStatus(
   requestId,
@@ -1726,26 +1756,69 @@ export async function updateWaitingListStatus(
   }
 
   const requestRef = doc(db, "waitingList", requestId);
-  const snapshot = await getDoc(requestRef);
 
-  if (!snapshot.exists()) {
-    throw new Error("Waiting-list request not found.");
-  }
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(requestRef);
 
-  if (snapshot.data().status !== "pending") {
-    throw new Error("This request has already been processed.");
-  }
+    if (!snapshot.exists()) {
+      throw new Error("Waiting-list request not found.");
+    }
 
-  await updateDoc(requestRef, {
-    status: newStatus,
-    reviewedBy: adminId,
-    reviewedAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
+    const applicant = snapshot.data();
+
+    if (applicant.status !== "pending") {
+      throw new Error("This request has already been processed.");
+    }
+
+    const email = cleanText(
+      applicant.email,
+      150
+    ).toLowerCase();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error(
+        "The applicant does not have a valid email address."
+      );
+    }
+
+    if (newStatus === "approved") {
+      const approvalRef = doc(
+        db,
+        "approvedEmails",
+        email
+      );
+
+      const approvalSnapshot = await transaction.get(approvalRef);
+
+      if (approvalSnapshot.exists()) {
+        throw new Error(
+          "An approval record already exists for this email address."
+        );
+      }
+
+      transaction.set(approvalRef, {
+        email,
+        requestId,
+        fullName: cleanText(applicant.fullName, 120),
+        phone: cleanText(applicant.phone, 30),
+        location: cleanText(applicant.location, 120),
+        status: "approved",
+        approvedBy: adminId,
+        approvedAt: serverTimestamp(),
+        createdAt: serverTimestamp()
+      });
+    }
+
+    transaction.update(requestRef, {
+      status: newStatus,
+      reviewedBy: adminId,
+      reviewedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
   });
 
   return true;
 }
-
 
 // ==========================================
 // ADMIN DASHBOARD STATISTICS
@@ -1894,4 +1967,3 @@ export async function getAllSellerProfiles() {
     };
   });
 }
-
