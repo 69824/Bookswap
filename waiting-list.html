@@ -6,35 +6,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1749D2">
 
-  <meta name="description" content="Join the BookSwap GM waiting list. Be among the first students to access The Gambia's student book marketplace.">
+  <meta name="description" content="Join BookSwap GM and sell your textbooks while keeping 95% of every successful sale. Discover affordable books across The Gambia.">
 
   <title>Join the Waiting List | BookSwap GM</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
+    :root {
+      --primary: #1749D2;
+      --primary-dark: #1039AD;
+      --primary-light: #EAF0FF;
+      --green: #159957;
+      --green-light: #E8F8EF;
+      --dark: #17233D;
+      --muted: #68758D;
+      --border: #E8EDF6;
+      --background: #F5F7FC;
+      --white: #FFFFFF;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       font-family: "DM Sans", sans-serif;
-      background: #f4f7ff;
-      color: #17233d;
+      background: var(--background);
+      color: var(--dark);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
     }
 
+    button,
+    input {
+      font: inherit;
+    }
+
+    /* HEADER */
+
     .header {
-      background: #fff;
-      padding: 18px 7%;
-      border-bottom: 1px solid #e8edfa;
+      width: 100%;
+      background: rgba(255,255,255,0.96);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: auto;
+      padding: 15px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .brand {
@@ -42,210 +78,503 @@
       align-items: center;
       gap: 10px;
       text-decoration: none;
-      color: #17233d;
+      color: var(--dark);
       font-family: "Nunito", sans-serif;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 900;
     }
 
     .brand img {
-      width: 42px;
-      height: 42px;
+      width: 43px;
+      height: 43px;
       object-fit: contain;
     }
 
     .brand b {
-      color: #1749d2;
+      color: var(--primary);
     }
+
+    .header-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      background: #F1F4FA;
+      padding: 9px 15px;
+      border-radius: 30px;
+    }
+
+    /* MAIN LAYOUT */
 
     .main {
       width: 100%;
-      max-width: 1100px;
+      max-width: 1200px;
       margin: auto;
-      padding: 65px 20px;
+      padding: 65px 24px 75px;
       display: grid;
-      grid-template-columns: 1fr 440px;
+      grid-template-columns: minmax(0, 1fr) 440px;
+      gap: 75px;
       align-items: center;
-      gap: 65px;
+    }
+
+    /* INTRO */
+
+    .intro {
+      max-width: 620px;
     }
 
     .eyebrow {
-      display: inline-block;
-      color: #1749d2;
-      background: #e6edff;
-      padding: 9px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 9px 15px;
       border-radius: 30px;
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 1px;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
     }
 
     .intro h1 {
       font-family: "Nunito", sans-serif;
-      font-size: clamp(38px, 5vw, 58px);
+      font-size: clamp(40px, 5vw, 61px);
       line-height: 1.12;
       font-weight: 900;
-      margin-bottom: 20px;
+      letter-spacing: -1.8px;
+      margin-bottom: 23px;
     }
 
-    .intro h1 span {
-      color: #1749d2;
+    .intro h1 .blue {
+      color: var(--primary);
     }
 
-    .intro > p {
-      color: #68758d;
-      font-size: 16px;
-      line-height: 1.8;
-      max-width: 490px;
+    .intro h1 .green {
+      color: var(--green);
     }
+
+    .intro-description {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.9;
+      max-width: 535px;
+    }
+
+    /* SELLER COMMISSION */
+
+    .commission-card {
+      margin-top: 31px;
+      padding: 23px;
+      border-radius: 19px;
+      background: linear-gradient(120deg, #1039AD, #1749D2);
+      color: white;
+      box-shadow: 0 12px 30px rgba(23,73,210,0.17);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .commission-card::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      border: 35px solid rgba(255,255,255,0.07);
+      border-radius: 50%;
+      right: -55px;
+      top: -95px;
+    }
+
+    .commission-heading {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      opacity: 0.85;
+      margin-bottom: 13px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .commission-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .commission-main strong {
+      display: block;
+      font-family: "Nunito", sans-serif;
+      font-size: 51px;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .commission-main span {
+      display: block;
+      font-size: 13px;
+      margin-top: 8px;
+      opacity: 0.92;
+    }
+
+    .commission-side {
+      text-align: right;
+      padding-left: 15px;
+      border-left: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .commission-side strong {
+      display: block;
+      font-family: "Nunito", sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .commission-side span {
+      font-size: 11px;
+      opacity: 0.85;
+      line-height: 1.5;
+    }
+
+    .commission-example {
+      position: relative;
+      z-index: 1;
+      margin-top: 20px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.12);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .commission-example strong {
+      color: #B9FFD5;
+    }
+
+    /* BENEFITS */
 
     .benefits {
-      margin-top: 32px;
+      margin-top: 30px;
       display: grid;
       gap: 17px;
     }
 
     .benefit {
       display: flex;
-      gap: 13px;
       align-items: center;
-      color: #45536d;
-      font-size: 14px;
+      gap: 13px;
+      color: #45536D;
+      font-size: 13px;
+      line-height: 1.6;
     }
 
     .benefit-icon {
-      width: 37px;
-      height: 37px;
-      border-radius: 11px;
-      background: #e7edff;
+      width: 39px;
+      height: 39px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--white);
+      border: 1px solid var(--border);
       display: grid;
       place-items: center;
-      color: #1749d2;
       font-size: 18px;
-      flex-shrink: 0;
     }
 
+    .benefit strong {
+      color: var(--dark);
+    }
+
+    /* FORM CARD */
+
     .form-card {
-      background: #fff;
+      background: var(--white);
       padding: 34px;
-      border-radius: 22px;
-      box-shadow: 0 15px 55px rgba(30, 57, 110, 0.09);
-      border: 1px solid #edf0f7;
+      border-radius: 23px;
+      box-shadow: 0 18px 60px rgba(30,57,110,0.09);
+      border: 1px solid #EDF0F7;
+    }
+
+    .form-top {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 20px;
+    }
+
+    .form-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--primary-light);
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 23px;
     }
 
     .form-card h2 {
       font-family: "Nunito", sans-serif;
-      font-size: 25px;
-      margin-bottom: 8px;
+      font-size: 24px;
+      font-weight: 900;
     }
 
-    .form-card > p {
-      color: #7b879b;
-      font-size: 13px;
-      line-height: 1.6;
-      margin-bottom: 25px;
+    .form-card .form-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+      margin-bottom: 23px;
+    }
+
+    .form-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 21px;
+    }
+
+    .field {
+      margin-bottom: 17px;
     }
 
     label {
       display: block;
-      font-size: 13px;
-      font-weight: 700;
-      margin: 17px 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #34415B;
     }
 
-    input {
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input {
       width: 100%;
       height: 49px;
-      border: 1px solid #dfe5f0;
+      border: 1px solid #DFE5F0;
       border-radius: 10px;
       padding: 0 14px;
       outline: none;
-      font-family: inherit;
-      font-size: 14px;
-      color: #17233d;
-      background: #fff;
-    }
-
-    input:focus {
-      border-color: #1749d2;
-      box-shadow: 0 0 0 3px rgba(23, 73, 210, 0.09);
-    }
-
-    button {
-      width: 100%;
-      margin-top: 23px;
-      height: 51px;
-      border: none;
-      border-radius: 10px;
-      background: #1749d2;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 800;
-      font-family: inherit;
-      cursor: pointer;
+      font-size: 13px;
+      color: var(--dark);
+      background: #FCFDFF;
       transition: 0.2s;
     }
 
-    button:hover {
-      background: #1039ad;
+    .input-wrap input::placeholder {
+      color: #A1AABD;
     }
 
-    button:disabled {
+    .input-wrap input:focus {
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(23,73,210,0.09);
+    }
+
+    .submit-button {
+      width: 100%;
+      margin-top: 8px;
+      height: 53px;
+      border: none;
+      border-radius: 11px;
+      background: var(--primary);
+      color: white;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 7px 18px rgba(23,73,210,0.18);
+    }
+
+    .submit-button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(23,73,210,0.23);
+    }
+
+    .submit-button:disabled {
       opacity: 0.65;
       cursor: not-allowed;
+      transform: none;
     }
 
     .form-message {
-      margin-top: 16px;
-      font-size: 13px;
-      line-height: 1.6;
+      margin-top: 15px;
+      font-size: 12px;
+      line-height: 1.7;
       text-align: center;
+      overflow-wrap: anywhere;
     }
 
     .form-message.success {
-      color: #16834a;
+      color: #16834A;
+      background: var(--green-light);
+      border-radius: 9px;
+      padding: 11px;
     }
 
     .form-message.error {
-      color: #d52e42;
+      color: #D52E42;
+      background: #FFF0F1;
+      border-radius: 9px;
+      padding: 11px;
     }
 
     .privacy-note {
-      margin-top: 18px;
-      text-align: center;
-      color: #8993a5;
-      font-size: 11px;
-      line-height: 1.6;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 17px;
+      border-top: 1px solid var(--border);
+      color: #8993A5;
+      font-size: 10px;
+      line-height: 1.7;
     }
 
-    .footer {
+    .privacy-note span {
+      font-size: 14px;
+    }
+
+    /* BOTTOM MESSAGE */
+
+    .bottom-message {
       text-align: center;
+      max-width: 760px;
+      margin: 0 auto 60px;
+      padding: 0 22px;
+    }
+
+    .bottom-message h3 {
+      font-family: "Nunito", sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+      margin-bottom: 9px;
+    }
+
+    .bottom-message p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    /* FOOTER */
+
+    .footer {
+      margin-top: auto;
+      background: white;
+      border-top: 1px solid var(--border);
       padding: 22px;
-      color: #8490a4;
-      font-size: 12px;
+      text-align: center;
+      color: #8490A4;
+      font-size: 11px;
+      line-height: 1.8;
     }
 
     .footer a {
-      color: #1749d2;
+      color: var(--primary);
       text-decoration: none;
-      font-weight: 700;
+      font-weight: 800;
     }
 
-    @media (max-width: 800px) {
+    /* RESPONSIVE */
+
+    @media (max-width: 900px) {
       .main {
         grid-template-columns: 1fr;
-        gap: 35px;
-        max-width: 540px;
+        max-width: 650px;
+        gap: 38px;
         padding-top: 45px;
       }
 
+      .intro {
+        max-width: 100%;
+      }
+
       .intro h1 {
-        font-size: 42px;
+        font-size: clamp(39px, 8vw, 54px);
       }
 
       .form-card {
-        padding: 25px;
+        width: 100%;
+      }
+
+      .bottom-message {
+        margin-bottom: 40px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header-inner {
+        padding: 13px 17px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .brand img {
+        width: 38px;
+        height: 38px;
+      }
+
+      .header-label {
+        font-size: 10px;
+        padding: 8px 10px;
+      }
+
+      .main {
+        padding: 38px 17px 45px;
+        gap: 30px;
+      }
+
+      .intro h1 {
+        font-size: 41px;
+        letter-spacing: -1.2px;
+      }
+
+      .intro-description {
+        font-size: 13px;
+      }
+
+      .commission-card {
+        padding: 20px;
+      }
+
+      .commission-main strong {
+        font-size: 43px;
+      }
+
+      .commission-side strong {
+        font-size: 24px;
+      }
+
+      .form-card {
+        padding: 23px 19px;
+        border-radius: 17px;
+      }
+
+      .form-card h2 {
+        font-size: 22px;
+      }
+
+      .bottom-message h3 {
+        font-size: 19px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
       }
     }
   </style>
@@ -253,105 +582,225 @@
 
 <body>
 
+  <!-- HEADER -->
+
   <header class="header">
-    <a href="index.html" class="brand">
-      <img src="assets/bookswap-logo.webp" alt="BookSwap GM logo">
-      <span>BookSwap <b>GM</b></span>
-    </a>
+    <div class="header-inner">
+
+      <a href="index.html" class="brand">
+        <img src="assets/bookswap-logo.webp" alt="BookSwap GM logo">
+        <span>BookSwap <b>GM</b></span>
+      </a>
+
+      <span class="header-label">
+        Early Access Registration
+      </span>
+
+    </div>
   </header>
+
+
+  <!-- MAIN CONTENT -->
 
   <main class="main">
 
+    <!-- INTRODUCTION -->
+
     <section class="intro">
 
-      <span class="eyebrow">THE STUDENT BOOK MARKETPLACE</span>
+      <span class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        THE STUDENT BOOK MARKETPLACE
+      </span>
 
       <h1>
-        Great books.<br>
-        <span>New beginnings.</span>
+        Your Books.<br>
+        <span class="blue">Your Money.</span><br>
+        <span class="green">A Better Way to Sell.</span>
       </h1>
 
-      <p>
-        BookSwap GM is creating a better way for students
-        across The Gambia to buy, sell and exchange affordable
-        textbooks.
+      <p class="intro-description">
+        BookSwap GM is The Gambia’s student book marketplace,
+        making it easier for students to buy, sell and exchange
+        affordable textbooks.
       </p>
+
+
+      <!-- SELLER COMMISSION HIGHLIGHT -->
+
+      <div class="commission-card">
+
+        <div class="commission-heading">
+          A BETTER DEAL FOR BOOK SELLERS
+        </div>
+
+        <div class="commission-content">
+
+          <div class="commission-main">
+            <strong>95%</strong>
+            <span>of the selling price is yours</span>
+          </div>
+
+          <div class="commission-side">
+            <strong>5%</strong>
+            <span>
+              BookSwap GM<br>
+              commission
+            </span>
+          </div>
+
+        </div>
+
+        <div class="commission-example">
+          <strong>For example:</strong>
+          Sell a textbook for D500. You keep D475,
+          while BookSwap GM receives just D25 as commission.
+        </div>
+
+      </div>
+
+
+      <!-- BENEFITS -->
 
       <div class="benefits">
 
         <div class="benefit">
+          <span class="benefit-icon">💰</span>
+          <span>
+            <strong>Sell and earn.</strong>
+            Turn textbooks you no longer need into money.
+          </span>
+        </div>
+
+        <div class="benefit">
           <span class="benefit-icon">📚</span>
-          <span>Discover affordable textbooks.</span>
+          <span>
+            <strong>Buy for less.</strong>
+            Discover affordable textbooks listed by other students.
+          </span>
         </div>
 
         <div class="benefit">
           <span class="benefit-icon">🤝</span>
-          <span>Connect with students and book sellers.</span>
+          <span>
+            <strong>Exchange books.</strong>
+            Connect with students who have the books you need.
+          </span>
         </div>
 
         <div class="benefit">
-          <span class="benefit-icon">✉</span>
-          <span>Receive updates when access becomes available.</span>
+          <span class="benefit-icon">🚀</span>
+          <span>
+            <strong>Get early access.</strong>
+            Join the waiting list and receive updates about launch.
+          </span>
         </div>
 
       </div>
 
     </section>
 
+
+    <!-- WAITING LIST FORM -->
+
     <section class="form-card">
 
-      <h2>Join the waiting list</h2>
+      <div class="form-top">
 
-      <p>
-        Register your interest below. Our team will contact
-        you when there is an update about BookSwap GM.
+        <div class="form-icon">✉️</div>
+
+        <div>
+          <h2>Join the waiting list</h2>
+          <span style="font-size:11px;color:#8490A4;">
+            It starts with a simple registration.
+          </span>
+        </div>
+
+      </div>
+
+      <p class="form-subtitle">
+        Interested in buying or selling textbooks?
+        Register your details below. We'll contact you
+        when access to BookSwap GM becomes available.
       </p>
+
+      <div class="form-divider"></div>
+
 
       <form id="waitingListForm">
 
-        <label for="waitingFullName">Full name</label>
-        <input
-          type="text"
-          id="waitingFullName"
-          placeholder="Enter your full name"
-          autocomplete="name"
-          maxlength="120"
-          required
-        >
+        <div class="field">
+          <label for="waitingFullName">Full name</label>
 
-        <label for="waitingPhone">Phone / WhatsApp number</label>
-        <input
-          type="tel"
-          id="waitingPhone"
-          placeholder="e.g. 220 777 1234"
-          autocomplete="tel"
-          maxlength="30"
-          required
-        >
+          <div class="input-wrap">
+            <input
+              type="text"
+              id="waitingFullName"
+              placeholder="Enter your full name"
+              autocomplete="name"
+              maxlength="120"
+              required
+            >
+          </div>
+        </div>
 
-        <label for="waitingEmail">Email address</label>
-        <input
-          type="email"
-          id="waitingEmail"
-          placeholder="Enter your email address"
-          autocomplete="email"
-          maxlength="150"
-          required
-        >
 
-        <label for="waitingLocation">Location</label>
-        <input
-          type="text"
-          id="waitingLocation"
-          placeholder="Your town or area"
-          autocomplete="address-level2"
-          maxlength="120"
-          required
-        >
+        <div class="field">
+          <label for="waitingPhone">Phone / WhatsApp number</label>
 
-        <button type="submit" id="waitingSubmitBtn">
+          <div class="input-wrap">
+            <input
+              type="tel"
+              id="waitingPhone"
+              placeholder="e.g. 220 777 1234"
+              autocomplete="tel"
+              maxlength="30"
+              required
+            >
+          </div>
+        </div>
+
+
+        <div class="field">
+          <label for="waitingEmail">Email address</label>
+
+          <div class="input-wrap">
+            <input
+              type="email"
+              id="waitingEmail"
+              placeholder="Enter your email address"
+              autocomplete="email"
+              maxlength="150"
+              required
+            >
+          </div>
+        </div>
+
+
+        <div class="field">
+          <label for="waitingLocation">Location</label>
+
+          <div class="input-wrap">
+            <input
+              type="text"
+              id="waitingLocation"
+              placeholder="Your town or area"
+              autocomplete="address-level2"
+              maxlength="120"
+              required
+            >
+          </div>
+        </div>
+
+
+        <button
+          type="submit"
+          id="waitingSubmitBtn"
+          class="submit-button"
+        >
           Join the waiting list →
         </button>
+
 
         <p
           id="waitingListMessage"
@@ -361,21 +810,49 @@
 
       </form>
 
+
       <div class="privacy-note">
-        Your details will be used by BookSwap GM to manage
-        your waiting-list registration and contact you
-        about platform access.
+        <span>🔒</span>
+        <p>
+          Your details will be used by BookSwap GM to manage
+          your waiting-list registration and contact you
+          about platform access.
+        </p>
       </div>
 
     </section>
 
   </main>
 
+
+  <!-- BOTTOM MESSAGE -->
+
+  <section class="bottom-message">
+
+    <h3>Every book deserves another chapter. 📖</h3>
+
+    <p>
+      Whether you want to earn money from books you no longer
+      use or find affordable textbooks for your studies,
+      BookSwap GM is bringing students together through books.
+    </p>
+
+  </section>
+
+
+  <!-- FOOTER -->
+
   <footer class="footer">
+
     © 2026 BookSwap GM. All rights reserved.
-    <br><br>
-    <a href="index.html">Visit BookSwap GM</a>
+
+    <br>
+
+   
   </footer>
+
+
+  <!-- FIREBASE WAITING LIST FUNCTIONALITY -->
 
   <script type="module">
 
@@ -383,49 +860,84 @@
       submitWaitingListRequest
     } from "./js/database.js";
 
+
     const form = document.getElementById("waitingListForm");
+
     const button = document.getElementById("waitingSubmitBtn");
+
     const message = document.getElementById("waitingListMessage");
 
+
     function showMessage(text, success = false) {
+
       message.textContent = text;
+
       message.className = success
         ? "form-message success"
         : "form-message error";
+
     }
 
+
     form.addEventListener("submit", async (event) => {
+
       event.preventDefault();
 
-      const fullName = document.getElementById("waitingFullName").value.trim();
-      const phone = document.getElementById("waitingPhone").value.trim();
-      const email = document.getElementById("waitingEmail").value.trim();
-      const location = document.getElementById("waitingLocation").value.trim();
+
+      const fullName = document
+        .getElementById("waitingFullName")
+        .value.trim();
+
+      const phone = document
+        .getElementById("waitingPhone")
+        .value.trim();
+
+      const email = document
+        .getElementById("waitingEmail")
+        .value.trim();
+
+      const location = document
+        .getElementById("waitingLocation")
+        .value.trim();
+
 
       if (!fullName || !phone || !email || !location) {
+
         showMessage("Please complete all fields.");
+
         return;
+
       }
 
+
       button.disabled = true;
+
       button.textContent = "Submitting...";
 
+
       try {
+
         await submitWaitingListRequest({
+
           fullName,
           phone,
           email,
           location
+
         });
 
+
         showMessage(
-          "Thank you! Your waiting-list registration was successful. We will contact you when there is an update.",
+          "Thank you! Your waiting-list registration was successful. We'll contact you when there is an update.",
           true
         );
 
+
         form.reset();
 
+
       } catch (error) {
+
         console.error("Waiting-list error:", error);
 
         showMessage(
@@ -433,9 +945,13 @@
         );
 
       } finally {
+
         button.disabled = false;
+
         button.textContent = "Join the waiting list →";
+
       }
+
     });
 
   </script>
