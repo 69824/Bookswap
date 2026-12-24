@@ -5,7 +5,8 @@ import {
   registerUser,
   loginUser,
   logoutUser,
-  watchAuthState
+  watchAuthState,
+  resendVerificationEmail
 } from "./auth.js";
 
 import {
@@ -46,6 +47,7 @@ function showMessage(elementId, message, success = false) {
   if (!element) return;
 
   element.textContent = message;
+
   element.className = success
     ? "form-message success"
     : "form-message error";
@@ -57,17 +59,100 @@ function showMessage(elementId, message, success = false) {
 
 function friendlyError(error) {
   const messages = {
-    "auth/email-already-in-use": "This email is already registered.",
-    "auth/invalid-email": "Please enter a valid email address.",
-    "auth/weak-password": "Please choose a stronger password.",
-    "auth/invalid-credential": "Incorrect email or password.",
-    "auth/user-disabled": "This account has been disabled.",
-    "auth/too-many-requests": "Too many attempts. Please try again later.",
-    "permission-denied": "Permission denied. Please contact support.",
-    "unavailable": "Service temporarily unavailable. Please try again."
+    "auth/email-already-in-use":
+      "This email is already registered. Please log in instead.",
+
+    "auth/invalid-email":
+      "Please enter a valid email address.",
+
+    "auth/weak-password":
+      "Please choose a stronger password.",
+
+    "auth/invalid-credential":
+      "Incorrect email or password.",
+
+    "auth/user-disabled":
+      "This account has been disabled.",
+
+    "auth/too-many-requests":
+      "Too many attempts. Please try again later.",
+
+    "auth/email-not-verified":
+      "Your email has not been verified yet. Check your inbox and verify your email before logging in.",
+
+    "permission-denied":
+      "Permission denied. Please contact BookSwap GM support.",
+
+    "unavailable":
+      "Service temporarily unavailable. Please try again."
   };
 
   return messages[error.code] || error.message || "Something went wrong.";
+}
+
+// -----------------------------
+// RESEND VERIFICATION BUTTON
+// -----------------------------
+
+function showResendVerificationButton() {
+  const loginForm = document.getElementById("loginForm");
+  const loginMessage = document.getElementById("loginMessage");
+
+  if (!loginForm || !loginMessage) return;
+
+  // Avoid creating duplicate buttons.
+  if (document.getElementById("resendVerificationBtn")) return;
+
+  const resendButton = document.createElement("button");
+
+  resendButton.type = "button";
+  resendButton.id = "resendVerificationBtn";
+  resendButton.className = "primary-btn full-btn";
+  resendButton.textContent = "Resend verification email";
+
+  resendButton.addEventListener("click", async () => {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+      showMessage(
+        "loginMessage",
+        "Enter your email and password first."
+      );
+      return;
+    }
+
+    resendButton.disabled = true;
+    resendButton.textContent = "Sending verification email...";
+
+    try {
+      await resendVerificationEmail(email, password);
+
+      showMessage(
+        "loginMessage",
+        "A new verification email has been sent. Please check your inbox.",
+        true
+      );
+
+      resendButton.remove();
+
+    } catch (error) {
+      console.error("Verification email error:", error);
+
+      showMessage(
+        "loginMessage",
+        friendlyError(error)
+      );
+
+    } finally {
+      if (resendButton.isConnected) {
+        resendButton.disabled = false;
+        resendButton.textContent = "Resend verification email";
+      }
+    }
+  });
+
+  loginMessage.insertAdjacentElement("afterend", resendButton);
 }
 
 // -----------------------------
@@ -109,7 +194,7 @@ registerForm?.addEventListener("submit", async (event) => {
   button.textContent = "Creating Account...";
 
   try {
-    await registerUser({
+    const result = await registerUser({
       fullName,
       username,
       email,
@@ -121,7 +206,7 @@ registerForm?.addEventListener("submit", async (event) => {
 
     showMessage(
       "registerMessage",
-      "Your account has been created successfully!",
+      `Your account has been created. We have sent a verification email to ${result.email}. Open that email and click the verification link. After verifying, return here and log in to complete your profile.`,
       true
     );
 
@@ -129,10 +214,15 @@ registerForm?.addEventListener("submit", async (event) => {
 
   } catch (error) {
     console.error("Registration error:", error);
-    showMessage("registerMessage", friendlyError(error));
+
+    showMessage(
+      "registerMessage",
+      friendlyError(error)
+    );
+
   } finally {
     button.disabled = false;
-    button.textContent = "Create my account";
+    button.textContent = "Create my account →";
   }
 });
 
@@ -156,16 +246,31 @@ loginForm?.addEventListener("submit", async (event) => {
   try {
     await loginUser(email, password);
 
-    showMessage("loginMessage", "Login successful!", true);
+    showMessage(
+      "loginMessage",
+      "Login successful!",
+      true
+    );
 
     loginForm.reset();
 
+    document.getElementById("resendVerificationBtn")?.remove();
+
   } catch (error) {
     console.error("Login error:", error);
-    showMessage("loginMessage", friendlyError(error));
+
+    showMessage(
+      "loginMessage",
+      friendlyError(error)
+    );
+
+    if (error.code === "auth/email-not-verified") {
+      showResendVerificationButton();
+    }
+
   } finally {
     button.disabled = false;
-    button.textContent = "Login to account";
+    button.textContent = "Login to account →";
   }
 });
 
