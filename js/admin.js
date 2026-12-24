@@ -15,7 +15,11 @@ import {
   getAllSellerPayouts,
   markSellerPayoutPaid,
   updateOrderFulfilment,
-  FULFILMENT_STATUSES
+  FULFILMENT_STATUSES,
+  getAdminDashboardStats,
+  getAllSellerProfiles,
+  getAllWaitingListRequests,
+  updateWaitingListStatus
 } from "./database.js";
 
 // ==========================================
@@ -50,6 +54,10 @@ let activeTab = "pending";
 let pendingOrders = [];
 let allOrders = [];
 let allPayouts = [];
+
+let marketplaceStats = {};
+let allSellers = [];
+let waitingListRequests = [];
 
 let dashboardLoading = false;
 
@@ -152,6 +160,7 @@ function statusBadge(status) {
     payment_rejected: ["Rejected", "status-rejected"],
     rejected: ["Rejected", "status-rejected"],
     pending: ["Pending", "status-pending"],
+    approved: ["Approved", "status-success"],
     paid: ["Paid", "status-success"]
   };
 
@@ -299,7 +308,32 @@ function setTableMessage(message, type = "loading") {
 }
 
 // ==========================================
-// DASHBOARD STATISTICS
+// MARKETPLACE STATISTICS
+// ==========================================
+
+function updateMarketplaceStats() {
+  const stats = marketplaceStats || {};
+
+  const elements = {
+    totalUsers: stats.totalUsers,
+    totalSellers: stats.totalSellers,
+    totalBuyers: stats.totalBuyers,
+    totalBooks: stats.totalBooks,
+    availableBooks: stats.availableBooks,
+    soldBooks: stats.soldBooks
+  };
+
+  Object.entries(elements).forEach(([id, value]) => {
+    const element = document.getElementById(id);
+
+    if (element) {
+      element.textContent = Number(value || 0).toLocaleString("en-GM");
+    }
+  });
+}
+
+// ==========================================
+// PAYMENT AND PAYOUT STATISTICS
 // ==========================================
 
 function setStats() {
@@ -324,22 +358,30 @@ function setStats() {
     !payoutCanBeRecorded(payout)
   ).length;
 
-  document.getElementById("pendingCount").textContent =
-    pendingOrders.filter(order =>
+  const pendingElement = document.getElementById("pendingCount");
+  const verifiedElement = document.getElementById("verifiedCount");
+  const payoutElement = document.getElementById("payoutCount");
+  const commissionElement = document.getElementById("commissionTotal");
+
+  if (pendingElement) {
+    pendingElement.textContent = pendingOrders.filter(order =>
       order.status === "payment_submitted" ||
       order.paymentStatus === "submitted"
     ).length;
+  }
 
-  document.getElementById("verifiedCount").textContent =
-    verified.length;
+  if (verifiedElement) {
+    verifiedElement.textContent = verified.length;
+  }
 
-  document.getElementById("payoutCount").textContent =
-    pendingPayouts.length;
+  if (payoutElement) {
+    payoutElement.textContent = pendingPayouts.length;
+  }
 
-  document.getElementById("commissionTotal").textContent =
-    formatMoney(totalCommission);
+  if (commissionElement) {
+    commissionElement.textContent = formatMoney(totalCommission);
+  }
 
-  // Optional dashboard elements.
   const receiptCount = document.getElementById("receiptConfirmedCount");
 
   if (receiptCount) {
@@ -351,6 +393,8 @@ function setStats() {
   if (awaitingReceiptCount) {
     awaitingReceiptCount.textContent = waitingForReceipt;
   }
+
+  updateMarketplaceStats();
 }
 
 // ==========================================
@@ -368,17 +412,32 @@ async function loadDashboardData() {
   setTableMessage("Loading BookSwap GM records...");
 
   try {
-    const [pending, orders, payouts] = await Promise.all([
+    const [
+      pending,
+      orders,
+      payouts,
+      stats,
+      sellers,
+      waitingList
+    ] = await Promise.all([
       getPendingPaymentOrders(),
       getAllOrders(),
-      getAllSellerPayouts()
+      getAllSellerPayouts(),
+      getAdminDashboardStats(),
+      getAllSellerProfiles(),
+      getAllWaitingListRequests()
     ]);
 
     pendingOrders = Array.isArray(pending) ? pending : [];
     allOrders = Array.isArray(orders) ? orders : [];
     allPayouts = Array.isArray(payouts) ? payouts : [];
 
+    marketplaceStats = stats || {};
+    allSellers = Array.isArray(sellers) ? sellers : [];
+    waitingListRequests = Array.isArray(waitingList) ? waitingList : [];
+
     setStats();
+    showDashboard();
     renderActiveTab();
 
     lastUpdated.textContent =
@@ -396,11 +455,14 @@ async function loadDashboardData() {
       error.code === "unauthenticated"
     ) {
       showAccessDenied(
-        "Your account is signed in, but Firestore has not authorized access to the administration records. Check the administrator UID document and Firestore rules."
+        "Your account is signed in, but Firestore has not authorized access to administration records. Check that this account has administrator permissions and that your Firestore rules are published."
       );
     } else {
+      showDashboard();
+
       setTableMessage(
-        "Could not load dashboard records. Please refresh and try again.",
+        "Could not load dashboard records. Please refresh and try again. " +
+        (error.message || ""),
         "error"
       );
     }
@@ -420,14 +482,14 @@ async function loadDashboardData() {
 function renderActiveTab() {
   if (activeTab === "pending") {
     renderPendingPayments();
-  }
-
-  if (activeTab === "orders") {
+  } else if (activeTab === "orders") {
     renderAllOrders();
-  }
-
-  if (activeTab === "payouts") {
+  } else if (activeTab === "payouts") {
     renderPayouts();
+  } else if (activeTab === "sellers") {
+    renderSellers();
+  } else if (activeTab === "waitinglist") {
+    renderWaitingList();
   }
 }
 
@@ -778,13 +840,9 @@ function renderPayouts() {
                   </strong>
                 </td>
 
-                <td>
-                  ${receiptHTML}
-                </td>
+                <td>${receiptHTML}</td>
 
-                <td>
-                  ${statusBadge(payout.status)}
-                </td>
+                <td>${statusBadge(payout.status)}</td>
 
                 <td>
                   ${escapeHTML(payout.payoutReference || "—")}
@@ -794,6 +852,271 @@ function renderPayouts() {
                   <div style="display:flex;flex-direction:column;gap:6px;">
                     ${actionHTML}
                   </div>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==========================================
+// SELLER MANAGEMENT
+// ==========================================
+
+function renderSellers() {
+  if (!allSellers.length) {
+    setTableMessage(
+      "No seller profiles were found.",
+      "empty"
+    );
+    return;
+  }
+
+  tableContent.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <h3>Registered Sellers</h3>
+      <p class="subtext">
+        View seller profiles, contact information and book listing statistics.
+      </p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Seller</th>
+            <th>Email</th>
+            <th>Phone / WhatsApp</th>
+            <th>School</th>
+            <th>Location</th>
+            <th>Total Books</th>
+            <th>Available</th>
+            <th>Sold</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${allSellers.map(seller => {
+            const phone = String(seller.phone || "").trim();
+
+            const whatsappNumber = phone.replace(/[^\d]/g, "");
+
+            const whatsappLink = whatsappNumber
+              ? `https://wa.me/${encodeURIComponent(whatsappNumber)}`
+              : "";
+
+            return `
+              <tr>
+                <td>
+                  <strong>
+                    ${escapeHTML(
+                      seller.fullName ||
+                      seller.username ||
+                      "Seller"
+                    )}
+                  </strong>
+
+                  <span class="subtext">
+                    ${escapeHTML(seller.username || seller.id || "")}
+                  </span>
+                </td>
+
+                <td>
+                  ${
+                    seller.email
+                      ? `<a href="mailto:${escapeHTML(seller.email)}">
+                          ${escapeHTML(seller.email)}
+                        </a>`
+                      : "Not provided"
+                  }
+                </td>
+
+                <td>
+                  ${
+                    phone
+                      ? `
+                        <strong>${escapeHTML(phone)}</strong>
+                        <div class="actions" style="margin-top:6px;">
+                          <a href="tel:${escapeHTML(phone)}"
+                            class="btn btn-primary">
+                            Call
+                          </a>
+
+                          ${
+                            whatsappLink
+                              ? `<a href="${whatsappLink}"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  class="btn btn-success">
+                                  WhatsApp
+                                </a>`
+                              : ""
+                          }
+                        </div>
+                      `
+                      : `<span class="subtext">No phone number</span>`
+                  }
+                </td>
+
+                <td>${escapeHTML(seller.school || "Not provided")}</td>
+
+                <td>${escapeHTML(seller.location || "Not provided")}</td>
+
+                <td>
+                  <strong>${Number(seller.totalBooks || 0)}</strong>
+                </td>
+
+                <td>
+                  ${Number(seller.availableBooks || 0)}
+                </td>
+
+                <td>
+                  ${Number(seller.soldBooks || 0)}
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==========================================
+// WAITING LIST MANAGEMENT
+// ==========================================
+
+function renderWaitingList() {
+  if (!waitingListRequests.length) {
+    setTableMessage(
+      "There are no waiting-list requests yet.",
+      "empty"
+    );
+    return;
+  }
+
+  const pendingRequests = waitingListRequests.filter(request =>
+    !request.status || request.status === "pending"
+  );
+
+  tableContent.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <h3>Waiting List Requests</h3>
+      <p class="subtext">
+        Review prospective BookSwap GM users and approve or reject their requests.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
+        <span class="status status-pending">
+          Pending: ${pendingRequests.length}
+        </span>
+
+        <span class="status status-success">
+          Approved: ${waitingListRequests.filter(item => item.status === "approved").length}
+        </span>
+
+        <span class="status status-rejected">
+          Rejected: ${waitingListRequests.filter(item => item.status === "rejected").length}
+        </span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Location</th>
+            <th>Date requested</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${waitingListRequests.map(request => {
+            const requestId = request.id || request.requestId || "";
+            const status = request.status || "pending";
+
+            const isPending = status === "pending";
+
+            return `
+              <tr>
+                <td>
+                  <strong>
+                    ${escapeHTML(
+                      request.fullName ||
+                      request.name ||
+                      "Not provided"
+                    )}
+                  </strong>
+                </td>
+
+                <td>
+                  ${
+                    request.phone
+                      ? `
+                        <a href="tel:${escapeHTML(request.phone)}">
+                          ${escapeHTML(request.phone)}
+                        </a>
+                      `
+                      : "Not provided"
+                  }
+                </td>
+
+                <td>
+                  ${
+                    request.email
+                      ? `
+                        <a href="mailto:${escapeHTML(request.email)}">
+                          ${escapeHTML(request.email)}
+                        </a>
+                      `
+                      : "Not provided"
+                  }
+                </td>
+
+                <td>
+                  ${escapeHTML(request.location || "Not provided")}
+                </td>
+
+                <td>
+                  ${escapeHTML(getDate(
+                    request.createdAt ||
+                    request.submittedAt ||
+                    request.timestamp
+                  ))}
+                </td>
+
+                <td>
+                  ${statusBadge(status)}
+                </td>
+
+                <td>
+                  ${
+                    isPending
+                      ? `
+                        <div class="actions">
+                          <button class="btn btn-success"
+                            data-action="waiting-approve"
+                            data-id="${escapeHTML(requestId)}">
+                            Approve
+                          </button>
+
+                          <button class="btn btn-danger"
+                            data-action="waiting-reject"
+                            data-id="${escapeHTML(requestId)}">
+                            Reject
+                          </button>
+                        </div>
+                      `
+                      : `<span class="subtext">Already reviewed</span>`
+                  }
                 </td>
               </tr>
             `;
@@ -1018,9 +1341,6 @@ async function handlePayout(payoutId) {
     return;
   }
 
-  // Additional dashboard-level protection.
-  // database.js also checks this requirement transactionally.
-
   if (!payoutCanBeRecorded(payout)) {
     alert(
       "This payout cannot be recorded yet.\n\n" +
@@ -1082,6 +1402,111 @@ async function handlePayout(payoutId) {
 }
 
 // ==========================================
+// APPROVE WAITING-LIST REQUEST
+// ==========================================
+
+async function handleWaitingListApprove(requestId) {
+  const request = waitingListRequests.find(item =>
+    (item.id || item.requestId) === requestId
+  );
+
+  if (!request) {
+    alert("Waiting-list request not found. Refresh the dashboard.");
+    return;
+  }
+
+  if (request.status && request.status !== "pending") {
+    alert("This request has already been reviewed.");
+    return;
+  }
+
+  const confirmed = confirm(
+    `Approve this BookSwap GM registration request?\n\n` +
+    `Name: ${request.fullName || request.name || "Not provided"}\n` +
+    `Email: ${request.email || "Not provided"}\n` +
+    `Phone: ${request.phone || "Not provided"}`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setTableMessage("Approving waiting-list request...");
+
+    await updateWaitingListStatus(
+      requestId,
+      currentAdmin.uid,
+      "approved"
+    );
+
+    alert("Waiting-list request approved successfully.");
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Waiting-list approval error:", error);
+
+    alert(
+      "Could not approve this request: " +
+      (error.message || "Please try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
+// REJECT WAITING-LIST REQUEST
+// ==========================================
+
+async function handleWaitingListReject(requestId) {
+  const request = waitingListRequests.find(item =>
+    (item.id || item.requestId) === requestId
+  );
+
+  if (!request) {
+    alert("Waiting-list request not found. Refresh the dashboard.");
+    return;
+  }
+
+  if (request.status && request.status !== "pending") {
+    alert("This request has already been reviewed.");
+    return;
+  }
+
+  const confirmed = confirm(
+    `Are you sure you want to reject this registration request?\n\n` +
+    `Name: ${request.fullName || request.name || "Not provided"}\n` +
+    `Email: ${request.email || "Not provided"}`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setTableMessage("Rejecting waiting-list request...");
+
+    await updateWaitingListStatus(
+      requestId,
+      currentAdmin.uid,
+      "rejected"
+    );
+
+    alert("Waiting-list request rejected.");
+
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Waiting-list rejection error:", error);
+
+    alert(
+      "Could not reject this request: " +
+      (error.message || "Please try again.")
+    );
+
+    await loadDashboardData();
+  }
+}
+
+// ==========================================
 // ADMIN LOGIN
 // ==========================================
 
@@ -1127,6 +1552,9 @@ onAuthStateChanged(auth, async user => {
     pendingOrders = [];
     allOrders = [];
     allPayouts = [];
+    marketplaceStats = {};
+    allSellers = [];
+    waitingListRequests = [];
 
     dashboardLoading = false;
 
@@ -1137,7 +1565,11 @@ onAuthStateChanged(auth, async user => {
     return;
   }
 
-  showDashboard();
+  // Keep the dashboard hidden until admin-protected
+  // Firestore records have been successfully loaded.
+  loginSection.classList.add("hidden");
+  dashboardSection.classList.add("hidden");
+  accessDeniedSection.classList.add("hidden");
 
   await loadDashboardData();
 });
@@ -1210,18 +1642,16 @@ tableContent.addEventListener("click", async event => {
   try {
     if (action === "approve") {
       await handleApprove(id);
-    }
-
-    if (action === "reject") {
+    } else if (action === "reject") {
       await handleReject(id);
-    }
-
-    if (action === "pay") {
+    } else if (action === "pay") {
       await handlePayout(id);
-    }
-
-    if (action === "fulfilment") {
+    } else if (action === "fulfilment") {
       await handleFulfilment(id);
+    } else if (action === "waiting-approve") {
+      await handleWaitingListApprove(id);
+    } else if (action === "waiting-reject") {
+      await handleWaitingListReject(id);
     }
 
   } finally {
