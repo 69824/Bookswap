@@ -217,8 +217,10 @@ export async function markAllNotificationsAsRead(userId) {
 // USER PROFILES
 // ==========================================
 
+
 export async function createUserProfile(userId, profile) {
   const username = profile.username.trim().toLowerCase();
+  const phone = cleanText(profile.phone, 30);
 
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
     throw new Error(
@@ -226,8 +228,13 @@ export async function createUserProfile(userId, profile) {
     );
   }
 
+  if (!phone) {
+    throw new Error("Please provide your phone number.");
+  }
+
   const usernameRef = doc(db, "usernames", username);
   const userRef = doc(db, "users", userId);
+  const privateRef = doc(db, "sellerPrivate", userId);
 
   await runTransaction(db, async (transaction) => {
     const usernameDoc = await transaction.get(usernameRef);
@@ -256,8 +263,17 @@ export async function createUserProfile(userId, profile) {
       photoURL: profile.photoURL || "",
       createdAt: serverTimestamp()
     });
+
+    // Private seller contact information.
+    transaction.set(privateRef, {
+      userId,
+      phone,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
   });
 }
+
 
 export async function getUserProfile(userId) {
   const snapshot = await getDoc(doc(db, "users", userId));
@@ -286,6 +302,53 @@ export async function updateUserProfile(userId, changes) {
     updatedAt: serverTimestamp()
   });
 }
+
+
+// ==========================================
+// PRIVATE SELLER CONTACT INFORMATION
+// ==========================================
+
+export async function getSellerPrivateDetails(userId) {
+  if (!userId) {
+    throw new Error("Seller ID is required.");
+  }
+
+  const snapshot = await getDoc(
+    doc(db, "sellerPrivate", userId)
+  );
+
+  if (!snapshot.exists()) {
+    return null;
+  }
+
+  return {
+    id: snapshot.id,
+    ...snapshot.data()
+  };
+}
+
+export async function updateSellerPhone(userId, phone) {
+  if (!userId) {
+    throw new Error("User ID is required.");
+  }
+
+  const cleanPhone = cleanText(phone, 30);
+
+  if (!cleanPhone) {
+    throw new Error("Please enter a valid phone number.");
+  }
+
+  await updateDoc(
+    doc(db, "sellerPrivate", userId),
+    {
+      phone: cleanPhone,
+      updatedAt: serverTimestamp()
+    }
+  );
+
+  return true;
+}
+
 
 // ==========================================
 // BOOK LISTINGS
@@ -1588,3 +1651,247 @@ export async function getSupportTicketById(ticketId) {
     ...snapshot.data()
   };
 }
+
+
+// ==========================================
+// PUBLIC WAITING LIST
+// ==========================================
+
+// SUBMIT A WAITING-LIST REQUEST
+
+export async function submitWaitingListRequest(formData) {
+  const fullName = cleanText(formData.fullName, 120);
+  const phone = cleanText(formData.phone, 30);
+  const email = cleanText(formData.email, 150).toLowerCase();
+  const location = cleanText(formData.location, 120);
+
+  if (!fullName || !phone || !email || !location) {
+    throw new Error("Please complete all waiting-list fields.");
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Please enter a valid email address.");
+  }
+
+  const requestRef = await addDoc(
+    collection(db, "waitingList"),
+    {
+      fullName,
+      phone,
+      email,
+      location,
+      status: "pending",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    }
+  );
+
+  return {
+    success: true,
+    id: requestRef.id
+  };
+}
+
+// ADMIN: GET ALL WAITING-LIST REQUESTS
+
+export async function getAllWaitingListRequests() {
+  const requestsQuery = query(
+    collection(db, "waitingList"),
+    limit(500)
+  );
+
+  const snapshot = await getDocs(requestsQuery);
+
+  const requests = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  return sortNewestFirst(requests);
+}
+
+// ADMIN: APPROVE OR REJECT A REQUEST
+
+export async function updateWaitingListStatus(
+  requestId,
+  adminId,
+  newStatus
+) {
+  if (!requestId || !adminId) {
+    throw new Error("Request and administrator IDs are required.");
+  }
+
+  if (!["approved", "rejected"].includes(newStatus)) {
+    throw new Error("Invalid waiting-list status.");
+  }
+
+  const requestRef = doc(db, "waitingList", requestId);
+  const snapshot = await getDoc(requestRef);
+
+  if (!snapshot.exists()) {
+    throw new Error("Waiting-list request not found.");
+  }
+
+  if (snapshot.data().status !== "pending") {
+    throw new Error("This request has already been processed.");
+  }
+
+  await updateDoc(requestRef, {
+    status: newStatus,
+    reviewedBy: adminId,
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+
+  return true;
+}
+
+
+// ==========================================
+// ADMIN DASHBOARD STATISTICS
+// ==========================================
+
+export async function getAdminDashboardStats() {
+
+  // Retrieve registered users.
+  const usersSnapshot = await getDocs(
+    query(collection(db, "users"), limit(500))
+  );
+
+  // Retrieve book listings.
+  const booksSnapshot = await getDocs(
+    query(collection(db, "books"), limit(500))
+  );
+
+  // Retrieve orders.
+  const ordersSnapshot = await getDocs(
+    query(collection(db, "orders"), limit(500))
+  );
+
+  const users = usersSnapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  const books = booksSnapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  const orders = ordersSnapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  // Count distinct sellers from actual book ownership.
+  const sellerIds = new Set(
+    books
+      .map((book) => book.sellerId)
+      .filter(Boolean)
+  );
+
+  // Count distinct buyers from actual orders.
+  const buyerIds = new Set(
+    orders
+      .map((order) => order.buyerId)
+      .filter(Boolean)
+  );
+
+  const availableBooks = books.filter(
+    (book) => book.status === "active"
+  ).length;
+
+  const pendingBooks = books.filter(
+    (book) => book.status === "payment_pending"
+  ).length;
+
+  const soldBooks = books.filter(
+    (book) => book.status === "sold"
+  ).length;
+
+  return {
+    totalUsers: users.length,
+    totalSellers: sellerIds.size,
+    totalBuyers: buyerIds.size,
+    totalBooks: books.length,
+    availableBooks,
+    pendingBooks,
+    soldBooks
+  };
+}
+
+// ==========================================
+// ADMIN: GET SELLER PROFILES
+// ==========================================
+
+export async function getAllSellerProfiles() {
+
+  const booksSnapshot = await getDocs(
+    query(collection(db, "books"), limit(500))
+  );
+
+  const usersSnapshot = await getDocs(
+    query(collection(db, "users"), limit(500))
+  );
+
+  const privateSnapshot = await getDocs(
+    query(collection(db, "sellerPrivate"), limit(500))
+  );
+
+  const books = booksSnapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  const users = new Map(
+    usersSnapshot.docs.map((item) => [
+      item.id,
+      {
+        id: item.id,
+        ...item.data()
+      }
+    ])
+  );
+
+  const privateProfiles = new Map(
+    privateSnapshot.docs.map((item) => [
+      item.id,
+      item.data()
+    ])
+  );
+
+  const sellerIds = [
+    ...new Set(
+      books
+        .map((book) => book.sellerId)
+        .filter(Boolean)
+    )
+  ];
+
+  return sellerIds.map((sellerId) => {
+    const profile = users.get(sellerId) || {};
+    const privateProfile = privateProfiles.get(sellerId) || {};
+
+    const sellerBooks = books.filter(
+      (book) => book.sellerId === sellerId
+    );
+
+    return {
+      id: sellerId,
+      username: profile.username || "",
+      fullName: profile.fullName || "",
+      email: profile.email || "",
+      phone: privateProfile.phone || "",
+      school: profile.school || "",
+      location: profile.location || "",
+      totalBooks: sellerBooks.length,
+      availableBooks: sellerBooks.filter(
+        (book) => book.status === "active"
+      ).length,
+      soldBooks: sellerBooks.filter(
+        (book) => book.status === "sold"
+      ).length
+    };
+  });
+}
+
