@@ -1,4 +1,3 @@
-
 import { auth } from "./firebase-config.js";
 
 import {
@@ -18,6 +17,7 @@ import {
   FULFILMENT_STATUSES,
   getAdminDashboardStats,
   getAllSellerProfiles,
+  getAllBuyerProfiles,
   getAllWaitingListRequests,
   updateWaitingListStatus
 } from "./database.js";
@@ -57,6 +57,7 @@ let allPayouts = [];
 
 let marketplaceStats = {};
 let allSellers = [];
+let allBuyers = [];
 let waitingListRequests = [];
 
 let dashboardLoading = false;
@@ -152,6 +153,52 @@ function getOrderId(order) {
   return order.id || order.orderId || "";
 }
 
+function getPhoneHTML(phone) {
+  const number = String(phone || "").trim();
+
+  if (!number) {
+    return `<span class="subtext">Not provided</span>`;
+  }
+
+  const digits = number.replace(/[^\d]/g, "");
+
+  const whatsappLink = digits
+    ? `https://wa.me/${encodeURIComponent(digits)}`
+    : "";
+
+  return `
+    <strong>${escapeHTML(number)}</strong>
+
+    <div class="actions" style="margin-top:6px;">
+      <a href="tel:${escapeHTML(number)}"
+        class="btn btn-primary">
+        Call
+      </a>
+
+      ${
+        whatsappLink
+          ? `
+            <a href="${whatsappLink}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-success">
+              WhatsApp
+            </a>
+          `
+          : ""
+      }
+    </div>
+  `;
+}
+
+function getBuyerPhone(order) {
+  return (
+    order.buyerPhone ||
+    order.buyerSnapshot?.phone ||
+    ""
+  );
+}
+
 function statusBadge(status) {
   const labels = {
     awaiting_payment: ["Awaiting payment", "status-pending"],
@@ -169,7 +216,11 @@ function statusBadge(status) {
     "status-neutral"
   ];
 
-  return `<span class="status ${className}">${escapeHTML(label)}</span>`;
+  return `
+    <span class="status ${className}">
+      ${escapeHTML(label)}
+    </span>
+  `;
 }
 
 // ==========================================
@@ -189,6 +240,7 @@ function getReceiptStatus(order) {
       <span class="status status-success">
         Receipt confirmed
       </span>
+
       <span class="subtext">
         ${escapeHTML(getDate(order.receiptConfirmedAt))}
       </span>
@@ -418,6 +470,7 @@ async function loadDashboardData() {
       payouts,
       stats,
       sellers,
+      buyers,
       waitingList
     ] = await Promise.all([
       getPendingPaymentOrders(),
@@ -425,6 +478,7 @@ async function loadDashboardData() {
       getAllSellerPayouts(),
       getAdminDashboardStats(),
       getAllSellerProfiles(),
+      getAllBuyerProfiles(),
       getAllWaitingListRequests()
     ]);
 
@@ -434,6 +488,7 @@ async function loadDashboardData() {
 
     marketplaceStats = stats || {};
     allSellers = Array.isArray(sellers) ? sellers : [];
+    allBuyers = Array.isArray(buyers) ? buyers : [];
     waitingListRequests = Array.isArray(waitingList) ? waitingList : [];
 
     setStats();
@@ -488,6 +543,8 @@ function renderActiveTab() {
     renderPayouts();
   } else if (activeTab === "sellers") {
     renderSellers();
+  } else if (activeTab === "buyers") {
+    renderBuyers();
   } else if (activeTab === "waitinglist") {
     renderWaitingList();
   }
@@ -518,6 +575,7 @@ function renderPendingPayments() {
           <tr>
             <th>Book</th>
             <th>Buyer</th>
+            <th>Buyer phone</th>
             <th>Amount</th>
             <th>Wave transaction ID</th>
             <th>Date submitted</th>
@@ -540,6 +598,10 @@ function renderPendingPayments() {
                 <span class="subtext">
                   ${escapeHTML(order.buyerId || "")}
                 </span>
+              </td>
+
+              <td>
+                ${getPhoneHTML(getBuyerPhone(order))}
               </td>
 
               <td>
@@ -583,7 +645,7 @@ function renderPendingPayments() {
 }
 
 // ==========================================
-// ALL ORDERS + FULFILMENT + RECEIPT STATUS
+// ALL ORDERS
 // ==========================================
 
 function renderAllOrders() {
@@ -602,6 +664,7 @@ function renderAllOrders() {
           <tr>
             <th>Book</th>
             <th>Buyer</th>
+            <th>Buyer phone</th>
             <th>Seller</th>
             <th>Book price</th>
             <th>Commission (5%)</th>
@@ -633,9 +696,17 @@ function renderAllOrders() {
                   </span>
                 </td>
 
-                <td>${escapeHTML(getBuyerName(order))}</td>
+                <td>
+                  ${escapeHTML(getBuyerName(order))}
+                </td>
 
-                <td>${escapeHTML(getSellerName(order))}</td>
+                <td>
+                  ${getPhoneHTML(getBuyerPhone(order))}
+                </td>
+
+                <td>
+                  ${escapeHTML(getSellerName(order))}
+                </td>
 
                 <td>
                   <strong>${formatMoney(order.bookPrice)}</strong>
@@ -649,7 +720,9 @@ function renderAllOrders() {
                   <strong>${formatMoney(order.sellerAmount)}</strong>
                 </td>
 
-                <td>${statusBadge(order.status)}</td>
+                <td>
+                  ${statusBadge(order.status)}
+                </td>
 
                 <td>
                   ${
@@ -699,7 +772,9 @@ function renderAllOrders() {
                   }
                 </td>
 
-                <td>${escapeHTML(getDate(order.createdAt))}</td>
+                <td>
+                  ${escapeHTML(getDate(order.createdAt))}
+                </td>
               </tr>
             `;
           }).join("")}
@@ -756,6 +831,7 @@ function renderPayouts() {
           ${allPayouts.map(payout => {
             const payoutId = payout.id || payout.orderId || "";
             const relatedOrder = getOrderForPayout(payout);
+
             const receiptConfirmed = relatedOrder
               ? hasConfirmedReceipt(relatedOrder)
               : false;
@@ -791,6 +867,7 @@ function renderPayouts() {
                 <span class="status status-pending">
                   Awaiting buyer confirmation
                 </span>
+
                 <span class="subtext">
                   Payout is locked until receipt is confirmed.
                 </span>
@@ -817,6 +894,7 @@ function renderPayouts() {
                   <strong>
                     ${escapeHTML(payout.sellerName || payout.sellerId || "Not available")}
                   </strong>
+
                   <span class="subtext">
                     ${escapeHTML(payout.sellerId || "")}
                   </span>
@@ -878,6 +956,7 @@ function renderSellers() {
   tableContent.innerHTML = `
     <div style="margin-bottom:16px;">
       <h3>Registered Sellers</h3>
+
       <p class="subtext">
         View seller profiles, contact information and book listing statistics.
       </p>
@@ -899,86 +978,167 @@ function renderSellers() {
         </thead>
 
         <tbody>
-          ${allSellers.map(seller => {
-            const phone = String(seller.phone || "").trim();
+          ${allSellers.map(seller => `
+            <tr>
+              <td>
+                <strong>
+                  ${escapeHTML(
+                    seller.fullName ||
+                    seller.username ||
+                    "Seller"
+                  )}
+                </strong>
 
-            const whatsappNumber = phone.replace(/[^\d]/g, "");
+                <span class="subtext">
+                  ${escapeHTML(seller.username || seller.id || "")}
+                </span>
+              </td>
 
-            const whatsappLink = whatsappNumber
-              ? `https://wa.me/${encodeURIComponent(whatsappNumber)}`
-              : "";
+              <td>
+                ${
+                  seller.email
+                    ? `<a href="mailto:${escapeHTML(seller.email)}">
+                        ${escapeHTML(seller.email)}
+                      </a>`
+                    : "Not provided"
+                }
+              </td>
 
-            return `
-              <tr>
-                <td>
-                  <strong>
-                    ${escapeHTML(
-                      seller.fullName ||
-                      seller.username ||
-                      "Seller"
-                    )}
-                  </strong>
+              <td>
+                ${getPhoneHTML(seller.phone)}
+              </td>
 
-                  <span class="subtext">
-                    ${escapeHTML(seller.username || seller.id || "")}
-                  </span>
-                </td>
+              <td>
+                ${escapeHTML(seller.school || "Not provided")}
+              </td>
 
-                <td>
-                  ${
-                    seller.email
-                      ? `<a href="mailto:${escapeHTML(seller.email)}">
-                          ${escapeHTML(seller.email)}
-                        </a>`
-                      : "Not provided"
-                  }
-                </td>
+              <td>
+                ${escapeHTML(seller.location || "Not provided")}
+              </td>
 
-                <td>
-                  ${
-                    phone
-                      ? `
-                        <strong>${escapeHTML(phone)}</strong>
-                        <div class="actions" style="margin-top:6px;">
-                          <a href="tel:${escapeHTML(phone)}"
-                            class="btn btn-primary">
-                            Call
-                          </a>
+              <td>
+                <strong>${Number(seller.totalBooks || 0)}</strong>
+              </td>
 
-                          ${
-                            whatsappLink
-                              ? `<a href="${whatsappLink}"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  class="btn btn-success">
-                                  WhatsApp
-                                </a>`
-                              : ""
-                          }
-                        </div>
-                      `
-                      : `<span class="subtext">No phone number</span>`
-                  }
-                </td>
+              <td>
+                ${Number(seller.availableBooks || 0)}
+              </td>
 
-                <td>${escapeHTML(seller.school || "Not provided")}</td>
+              <td>
+                ${Number(seller.soldBooks || 0)}
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
-                <td>${escapeHTML(seller.location || "Not provided")}</td>
+// ==========================================
+// BUYER MANAGEMENT
+// ==========================================
 
-                <td>
-                  <strong>${Number(seller.totalBooks || 0)}</strong>
-                </td>
+function renderBuyers() {
+  if (!allBuyers.length) {
+    setTableMessage(
+      "No buyers with recorded orders were found.",
+      "empty"
+    );
+    return;
+  }
 
-                <td>
-                  ${Number(seller.availableBooks || 0)}
-                </td>
+  const totalBuyerOrders = allBuyers.reduce(
+    (total, buyer) => total + Number(buyer.totalOrders || 0),
+    0
+  );
 
-                <td>
-                  ${Number(seller.soldBooks || 0)}
-                </td>
-              </tr>
-            `;
-          }).join("")}
+  const totalBuyerSpending = allBuyers.reduce(
+    (total, buyer) => total + Number(buyer.totalSpent || 0),
+    0
+  );
+
+  tableContent.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <h3>Buyer Management</h3>
+
+      <p class="subtext">
+        View customers who have placed orders and contact them directly.
+        Phone numbers are available here for administration purposes.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
+        <span class="status status-neutral">
+          Buyers: ${allBuyers.length}
+        </span>
+
+        <span class="status status-neutral">
+          Total orders: ${totalBuyerOrders}
+        </span>
+
+        <span class="status status-success">
+          Verified spending: ${formatMoney(totalBuyerSpending)}
+        </span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Buyer</th>
+            <th>Email</th>
+            <th>Phone / WhatsApp</th>
+            <th>Location</th>
+            <th>Total orders</th>
+            <th>Verified spending</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${allBuyers.map(buyer => `
+            <tr>
+              <td>
+                <strong>
+                  ${escapeHTML(
+                    buyer.fullName ||
+                    buyer.username ||
+                    "Buyer"
+                  )}
+                </strong>
+
+                <span class="subtext">
+                  ${escapeHTML(buyer.username || buyer.id || "")}
+                </span>
+              </td>
+
+              <td>
+                ${
+                  buyer.email
+                    ? `<a href="mailto:${escapeHTML(buyer.email)}">
+                        ${escapeHTML(buyer.email)}
+                      </a>`
+                    : "Not provided"
+                }
+              </td>
+
+              <td>
+                ${getPhoneHTML(buyer.phone)}
+              </td>
+
+              <td>
+                ${escapeHTML(buyer.location || "Not provided")}
+              </td>
+
+              <td>
+                <strong>${Number(buyer.totalOrders || 0)}</strong>
+              </td>
+
+              <td>
+                <strong>${formatMoney(buyer.totalSpent)}</strong>
+              </td>
+            </tr>
+          `).join("")}
         </tbody>
       </table>
     </div>
@@ -1005,6 +1165,7 @@ function renderWaitingList() {
   tableContent.innerHTML = `
     <div style="margin-bottom:16px;">
       <h3>Waiting List Requests</h3>
+
       <p class="subtext">
         Review prospective BookSwap GM users and approve or reject their requests.
       </p>
@@ -1146,6 +1307,8 @@ async function handleApprove(orderId) {
   const confirmed = confirm(
     `Have you checked the official BookSwap GM Wave account and confirmed receipt of the payment?\n\n` +
     `Book: ${getBookTitle(order)}\n` +
+    `Buyer: ${getBuyerName(order)}\n` +
+    `Buyer phone: ${getBuyerPhone(order) || "Not provided"}\n` +
     `Amount: ${formatMoney(order.bookPrice)}\n` +
     `Transaction ID: ${transactionId}\n\n` +
     `Only approve if the money is actually received.`
@@ -1292,6 +1455,7 @@ async function handleFulfilment(orderId) {
     `Update fulfilment for this order?\n\n` +
     `Book: ${getBookTitle(order)}\n` +
     `Buyer: ${getBuyerName(order)}\n` +
+    `Buyer phone: ${getBuyerPhone(order) || "Not provided"}\n` +
     `From: ${getFulfilmentLabel(oldStatus)}\n` +
     `To: ${getFulfilmentLabel(newStatus)}`
   );
@@ -1552,8 +1716,10 @@ onAuthStateChanged(auth, async user => {
     pendingOrders = [];
     allOrders = [];
     allPayouts = [];
+
     marketplaceStats = {};
     allSellers = [];
+    allBuyers = [];
     waitingListRequests = [];
 
     dashboardLoading = false;
@@ -1565,8 +1731,6 @@ onAuthStateChanged(auth, async user => {
     return;
   }
 
-  // Keep the dashboard hidden until admin-protected
-  // Firestore records have been successfully loaded.
   loginSection.classList.add("hidden");
   dashboardSection.classList.add("hidden");
   accessDeniedSection.classList.add("hidden");
