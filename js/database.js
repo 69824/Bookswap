@@ -1,4 +1,3 @@
-
 import {
   collection,
   doc,
@@ -306,7 +305,6 @@ export async function createUserProfile(userId, profile) {
       createdAt: serverTimestamp()
     });
 
-    // Private seller contact information.
     transaction.set(privateRef, {
       userId,
       phone,
@@ -347,12 +345,12 @@ export async function updateUserProfile(userId, changes) {
 }
 
 // ==========================================
-// PRIVATE SELLER CONTACT INFORMATION
+// PRIVATE SELLER / BUYER CONTACT INFORMATION
 // ==========================================
 
 export async function getSellerPrivateDetails(userId) {
   if (!userId) {
-    throw new Error("Seller ID is required.");
+    throw new Error("User ID is required.");
   }
 
   const snapshot = await getDoc(
@@ -638,6 +636,14 @@ export async function createPurchaseOrder(buyerId, bookId) {
 
   const bookRef = doc(db, "books", bookId);
   const buyerRef = doc(db, "users", buyerId);
+
+  // The buyer can read their own private contact information.
+  const buyerPrivateRef = doc(
+    db,
+    "sellerPrivate",
+    buyerId
+  );
+
   const orderRef = doc(collection(db, "orders"));
 
   let createdOrder = null;
@@ -645,6 +651,9 @@ export async function createPurchaseOrder(buyerId, bookId) {
   await runTransaction(db, async (transaction) => {
     const bookSnapshot = await transaction.get(bookRef);
     const buyerSnapshot = await transaction.get(buyerRef);
+    const buyerPrivateSnapshot = await transaction.get(
+      buyerPrivateRef
+    );
 
     if (!bookSnapshot.exists()) {
       throw new Error("This textbook is no longer available.");
@@ -654,8 +663,26 @@ export async function createPurchaseOrder(buyerId, bookId) {
       throw new Error("Please complete your account profile first.");
     }
 
+    if (!buyerPrivateSnapshot.exists()) {
+      throw new Error(
+        "Your phone number could not be found. Please update your account contact information before placing an order."
+      );
+    }
+
     const book = bookSnapshot.data();
     const buyer = buyerSnapshot.data();
+    const buyerPrivate = buyerPrivateSnapshot.data();
+
+    const buyerPhone = cleanText(
+      buyerPrivate.phone,
+      30
+    );
+
+    if (!buyerPhone) {
+      throw new Error(
+        "Please add a valid phone number to your account before placing an order."
+      );
+    }
 
     if (book.status !== "active") {
       throw new Error(
@@ -677,15 +704,20 @@ export async function createPurchaseOrder(buyerId, bookId) {
       bookSubject: book.subject || "",
       bookCondition: book.condition || "",
       bookLevel: book.level || "",
+
       buyerId,
       buyerName: buyer.fullName || "",
       buyerUsername: buyer.username || "",
       buyerEmail: buyer.email || "",
+      buyerPhone,
       buyerLocation: buyer.location || "",
+
       sellerId: book.sellerId,
       sellerUsername: book.sellerUsername || "",
       sellerName: book.sellerName || "",
+
       ...breakdown,
+
       paymentMethod: "Wave",
       waveNumber: BOOKSWAP_WAVE_NUMBER,
       waveTransactionId: "",
@@ -693,6 +725,7 @@ export async function createPurchaseOrder(buyerId, bookId) {
       status: "awaiting_payment",
       payoutStatus: "not_due",
       payoutId: "",
+
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     };
@@ -1405,8 +1438,6 @@ export async function markSellerPayoutPaid(
 // BOOKSWAP CUSTOMER CARE
 // ==========================================
 
-// CUSTOMER: CREATE A SUPPORT TICKET
-
 export async function createSupportTicket(
   customerId,
   customerProfile,
@@ -1487,8 +1518,6 @@ export async function createSupportTicket(
   };
 }
 
-// CUSTOMER: GET THEIR SUPPORT TICKETS
-
 export async function getCustomerSupportTickets(customerId) {
   if (!customerId) {
     throw new Error("Customer ID is required.");
@@ -1510,8 +1539,6 @@ export async function getCustomerSupportTickets(customerId) {
   return sortNewestFirst(tickets);
 }
 
-// ADMIN: GET ALL SUPPORT TICKETS
-
 export async function getAllSupportTickets() {
   const ticketsQuery = query(
     collection(db, "supportTickets"),
@@ -1527,8 +1554,6 @@ export async function getAllSupportTickets() {
 
   return sortNewestFirst(tickets);
 }
-
-// CUSTOMER OR ADMIN: GET MESSAGES FOR A TICKET
 
 export async function getSupportMessages(ticketId) {
   if (!ticketId) {
@@ -1553,8 +1578,6 @@ export async function getSupportMessages(ticketId) {
     return dateA - dateB;
   });
 }
-
-// CUSTOMER OR ADMIN: SEND A SUPPORT MESSAGE
 
 export async function sendSupportMessage(
   ticketId,
@@ -1631,8 +1654,6 @@ export async function sendSupportMessage(
   };
 }
 
-// ADMIN: UPDATE SUPPORT TICKET STATUS
-
 export async function updateSupportTicketStatus(
   ticketId,
   newStatus
@@ -1660,8 +1681,6 @@ export async function updateSupportTicketStatus(
   return true;
 }
 
-// ADMIN: GET SUPPORT TICKET DETAILS
-
 export async function getSupportTicketById(ticketId) {
   if (!ticketId) {
     throw new Error("Support ticket ID is required.");
@@ -1684,8 +1703,6 @@ export async function getSupportTicketById(ticketId) {
 // ==========================================
 // PUBLIC WAITING LIST
 // ==========================================
-
-// SUBMIT A WAITING-LIST REQUEST
 
 export async function submitWaitingListRequest(formData) {
   const fullName = cleanText(formData.fullName, 120);
@@ -1719,8 +1736,6 @@ export async function submitWaitingListRequest(formData) {
     id: requestRef.id
   };
 }
-
-// ADMIN: GET ALL WAITING-LIST REQUESTS
 
 export async function getAllWaitingListRequests() {
   const requestsQuery = query(
@@ -1825,18 +1840,14 @@ export async function updateWaitingListStatus(
 // ==========================================
 
 export async function getAdminDashboardStats() {
-
-  // Retrieve registered users.
   const usersSnapshot = await getDocs(
     query(collection(db, "users"), limit(500))
   );
 
-  // Retrieve book listings.
   const booksSnapshot = await getDocs(
     query(collection(db, "books"), limit(500))
   );
 
-  // Retrieve orders.
   const ordersSnapshot = await getDocs(
     query(collection(db, "orders"), limit(500))
   );
@@ -1856,14 +1867,12 @@ export async function getAdminDashboardStats() {
     ...item.data()
   }));
 
-  // Count distinct sellers from actual book ownership.
   const sellerIds = new Set(
     books
       .map((book) => book.sellerId)
       .filter(Boolean)
   );
 
-  // Count distinct buyers from actual orders.
   const buyerIds = new Set(
     orders
       .map((order) => order.buyerId)
@@ -1898,7 +1907,6 @@ export async function getAdminDashboardStats() {
 // ==========================================
 
 export async function getAllSellerProfiles() {
-
   const booksSnapshot = await getDocs(
     query(collection(db, "books"), limit(500))
   );
@@ -1966,4 +1974,144 @@ export async function getAllSellerProfiles() {
       ).length
     };
   });
+}
+
+// ==========================================
+// ADMIN: BUYER MANAGEMENT
+// ==========================================
+
+export async function getAllBuyerProfiles() {
+  // Retrieve orders to identify actual buyers.
+  const ordersSnapshot = await getDocs(
+    query(collection(db, "orders"), limit(500))
+  );
+
+  const orders = ordersSnapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  // Collect unique buyer IDs.
+  const buyerIds = [
+    ...new Set(
+      orders
+        .map((order) => order.buyerId)
+        .filter(Boolean)
+    )
+  ];
+
+  if (buyerIds.length === 0) {
+    return [];
+  }
+
+  // Retrieve registered user profiles.
+  const usersSnapshot = await getDocs(
+    query(collection(db, "users"), limit(500))
+  );
+
+  // Retrieve private contact information.
+  const privateSnapshot = await getDocs(
+    query(collection(db, "sellerPrivate"), limit(500))
+  );
+
+  const users = new Map(
+    usersSnapshot.docs.map((item) => [
+      item.id,
+      {
+        id: item.id,
+        ...item.data()
+      }
+    ])
+  );
+
+  const privateProfiles = new Map(
+    privateSnapshot.docs.map((item) => [
+      item.id,
+      item.data()
+    ])
+  );
+
+  const buyers = buyerIds.map((buyerId) => {
+    const profile = users.get(buyerId) || {};
+    const privateProfile = privateProfiles.get(buyerId) || {};
+
+    const buyerOrders = orders.filter(
+      (order) => order.buyerId === buyerId
+    );
+
+    // Prefer the phone number saved on the order.
+    // Fall back to the user's private profile for older orders.
+    const latestOrder = sortNewestFirst(
+      [...buyerOrders]
+    )[0];
+
+    const phone =
+      latestOrder?.buyerPhone ||
+      privateProfile.phone ||
+      "";
+
+    const totalSpent = buyerOrders
+      .filter((order) => (
+        order.paymentStatus === "verified" ||
+        order.status === "payment_verified"
+      ))
+      .reduce(
+        (total, order) => total + Number(order.bookPrice || 0),
+        0
+      );
+
+    return {
+      id: buyerId,
+      fullName:
+        profile.fullName ||
+        latestOrder?.buyerName ||
+        "",
+      username:
+        profile.username ||
+        latestOrder?.buyerUsername ||
+        "",
+      email:
+        profile.email ||
+        latestOrder?.buyerEmail ||
+        "",
+      phone,
+      school: profile.school || "",
+      location:
+        profile.location ||
+        latestOrder?.buyerLocation ||
+        "",
+      totalOrders: buyerOrders.length,
+      totalSpent: Math.round(totalSpent * 100) / 100,
+      orders: sortNewestFirst([...buyerOrders])
+    };
+  });
+
+  return buyers.sort((a, b) =>
+    a.fullName.localeCompare(b.fullName)
+  );
+}
+
+// ==========================================
+// ADMIN: GET ONE BUYER'S PURCHASE HISTORY
+// ==========================================
+
+export async function getBuyerPurchaseHistory(buyerId) {
+  if (!buyerId) {
+    throw new Error("Buyer ID is required.");
+  }
+
+  const ordersQuery = query(
+    collection(db, "orders"),
+    where("buyerId", "==", buyerId),
+    limit(200)
+  );
+
+  const snapshot = await getDocs(ordersQuery);
+
+  const orders = snapshot.docs.map((item) => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  return sortNewestFirst(orders);
 }
