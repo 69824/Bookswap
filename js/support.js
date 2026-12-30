@@ -44,7 +44,7 @@ async function showList(view) {
       <button type="button" class="sp-item" data-open="${i}">
         <strong>${esc(t.subject)}</strong><br>
         <small>${admin ? esc(t.customerName || t.customerEmail) + ", " : ""}${label(t.status)}${
-          t.status !== "closed" && t.lastMessageBy === (admin ? "customer" : "admin")
+          !["closed", "resolved"].includes(t.status) && t.lastSenderRole === (admin ? "customer" : "admin")
             ? (admin ? " (needs reply)" : " (new reply)") : ""}, ${when(t.lastMessageAt)}</small>
       </button>`).join("") || "<small>No support tickets yet.</small>"}</div>`;
 
@@ -85,9 +85,10 @@ async function showThread(view, ticket) {
         admin ? ", " + esc(ticket.customerEmail) : ""}</small>
       ${admin ? `<select data-status aria-label="Ticket status">${options(SUPPORT_STATUSES, ticket.status)}</select>` : ""}
       ${messages.map(m => `<div class="sp-msg ${m.senderRole === "admin" ? "sp-admin" : ""}">
-        <small>${m.senderRole === "admin" ? "BookSwap Support" : esc(m.senderName)}, ${when(m.createdAt)}</small>
+        <small>${m.senderRole === "admin" ? "BookSwap Support" : esc(ticket.customerName || "Customer")}, ${when(m.createdAt)}</small>
         <div>${esc(m.text)}</div></div>`).join("")}
-      ${!admin && ticket.status === "closed" ? "<small>This ticket is closed.</small>" : `
+      ${!admin && ["closed", "resolved"].includes(ticket.status)
+        ? "<small>This ticket is finished. Go back to open a new one.</small>" : `
       <form class="sp" data-reply>
         <textarea name="text" rows="3" maxlength="2000" aria-label="Reply" placeholder="Write a reply" required></textarea>
         <button>Send reply</button></form>`}
