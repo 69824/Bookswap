@@ -1479,29 +1479,28 @@ export async function createSupportTicket(
     collection(db, "supportTickets", ticketRef.id, "messages")
   );
 
-  await runTransaction(db, async (transaction) => {
-    transaction.set(ticketRef, {
-      customerId,
-      customerName,
-      customerEmail,
-      category,
-      subject,
-      orderId,
-      status: "open",
-      lastMessage: message,
-      lastMessageBy: "customer",
-      lastMessageAt: serverTimestamp(),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+  // Two writes: the message rule needs the ticket to exist already.
+  await setDoc(ticketRef, {
+    customerId,
+    customerName,
+    customerEmail,
+    category,
+    subject,
+    orderId,
+    status: "open",
+    lastMessage: message,
+    lastSenderId: customerId,
+    lastSenderRole: "customer",
+    lastMessageAt: serverTimestamp(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
 
-    transaction.set(firstMessageRef, {
-      senderId: customerId,
-      senderRole: "customer",
-      senderName: customerName || "Customer",
-      text: message,
-      createdAt: serverTimestamp()
-    });
+  await setDoc(firstMessageRef, {
+    senderId: customerId,
+    senderRole: "customer",
+    text: message,
+    createdAt: serverTimestamp()
   });
 
   return {
@@ -1633,16 +1632,14 @@ export async function sendSupportMessage(
     transaction.set(messageRef, {
       senderId,
       senderRole,
-      senderName: cleanText(senderName, 120) || (
-        senderRole === "admin" ? "BookSwap Support" : "Customer"
-      ),
       text: message,
       createdAt: serverTimestamp()
     });
 
     transaction.update(ticketRef, {
       lastMessage: message,
-      lastMessageBy: senderRole,
+      lastSenderId: senderId,
+      lastSenderRole: senderRole,
       lastMessageAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
