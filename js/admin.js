@@ -21,6 +21,7 @@ import {
   getAllWaitingListRequests,
   updateWaitingListStatus
 } from "./database.js";
+import { renderAdminSupport } from "./support.js";
 
 // ==========================================
 // DOM ELEMENTS
@@ -547,6 +548,8 @@ function renderActiveTab() {
     renderBuyers();
   } else if (activeTab === "waitinglist") {
     renderWaitingList();
+  } else if (activeTab === "support") {
+    renderAdminSupport(tableContent);
   }
 }
 
